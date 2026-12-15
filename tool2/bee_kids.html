@@ -1,0 +1,2448 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1E4D3B">
+  <title>Bee Kids｜團隊回饋與檢討系統</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --honey: #F5B700;
+      --honey-deep: #D99E00;
+      --honey-soft: #FFF4CC;
+      --garden: #1E4D3B;
+      --deep: #133327;
+      --leaf: #2E6B52;
+      --ink: #1F2F28;
+      --muted: #5A6B62;
+      --paper: #F9FCF6;
+      --mist: #ECF4E7;
+      --line: #D6E3D0;
+      --white: #FFFFFF;
+      --danger: #B84A39;
+      --danger-soft: #FDECE9;
+      --shadow-sm: 0 4px 14px rgba(19, 51, 39, 0.05);
+      --shadow-md: 0 12px 32px rgba(19, 51, 39, 0.08);
+      --shadow-lg: 0 24px 64px rgba(19, 51, 39, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 88px;
+    }
+
+    body {
+      margin: 0;
+      background:
+        radial-gradient(circle at top right, rgba(245, 183, 0, 0.09), transparent 36%),
+        radial-gradient(circle at 12% 18%, rgba(46, 107, 82, 0.07), transparent 34%),
+        var(--paper);
+      color: var(--ink);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button,
+    input,
+    select,
+    textarea {
+      font-family: inherit;
+    }
+
+    button,
+    select,
+    label[for] {
+      cursor: pointer;
+    }
+
+    /* 頂部導覽列 */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(30, 77, 59, 0.96);
+      backdrop-filter: blur(10px);
+      color: var(--white);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 24px rgba(19, 51, 39, 0.16);
+    }
+
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: var(--honey);
+      font-family: "Fredoka", "Noto Sans TC", sans-serif;
+      font-weight: 700;
+      font-size: 21px;
+      line-height: 1.05;
+      background: transparent;
+      border: 0;
+      padding: 4px 6px 4px 0;
+    }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #FFD038, var(--honey));
+      color: var(--deep);
+      display: grid;
+      place-items: center;
+      font-size: 20px;
+      box-shadow: 0 4px 12px rgba(245, 183, 0, 0.35);
+      flex-shrink: 0;
+    }
+
+    .brand small {
+      display: block;
+      margin-top: 3px;
+      color: #D7E6DC;
+      font-family: "Noto Sans TC", sans-serif;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 1.6px;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(19, 51, 39, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 4px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      border: 0;
+      border-radius: 10px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      color: #DCE8E0;
+      background: transparent;
+      transition: all 0.18s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-height: 38px;
+    }
+
+    .mode-btn:hover {
+      color: var(--white);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .mode-btn.active {
+      background: var(--honey);
+      color: var(--deep);
+      box-shadow: 0 3px 10px rgba(245, 183, 0, 0.35);
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #E7F2EA;
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #5EE39A;
+      box-shadow: 0 0 0 3px rgba(94, 227, 154, 0.22);
+      animation: pulseDot 2.2s infinite;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.75; }
+    }
+
+    /* 主容器 */
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 28px 22px 72px;
+    }
+
+    /* 歡迎標題區 */
+    .welcome {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      padding: 6px 4px 24px;
+    }
+
+    .kicker {
+      font-family: "Fredoka", "Noto Sans TC", sans-serif;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: var(--leaf);
+      text-transform: uppercase;
+    }
+
+    .welcome h1 {
+      margin: 6px 0 6px;
+      font-size: clamp(24px, 3.4vw, 32px);
+      font-weight: 900;
+      color: var(--garden);
+      line-height: 1.28;
+    }
+
+    .welcome p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .welcome-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      flex-shrink: 0;
+    }
+
+    .welcome-star {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--honey-soft);
+      color: var(--honey-deep);
+      display: grid;
+      place-items: center;
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    /* 卡片面板 */
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 20px;
+    }
+
+    .week-banner {
+      background: linear-gradient(135deg, #FFFFFF 0%, #FFFDF5 65%, #F4FAF0 100%);
+      border-top: 4px solid var(--honey);
+    }
+
+    .week-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .week-title {
+      margin: 4px 0 4px;
+      font-size: 21px;
+      font-weight: 900;
+      color: var(--garden);
+    }
+
+    .week-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .week-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .select-input,
+    .text-input,
+    .textarea-input {
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 14px;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .select-input:focus,
+    .text-input:focus,
+    .textarea-input:focus {
+      outline: none;
+      border-color: var(--leaf);
+      box-shadow: 0 0 0 3px rgba(46, 107, 82, 0.14);
+    }
+
+    .status-strip {
+      margin-top: 18px;
+      padding: 13px 16px;
+      border-radius: 14px;
+      background: var(--mist);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-hidden {
+      background: var(--honey-soft);
+      color: #775500;
+    }
+
+    .badge-visible {
+      background: #D8EFE1;
+      color: var(--garden);
+    }
+
+    .badge-neutral {
+      background: #E4ECE5;
+      color: var(--garden);
+    }
+
+    /* 按鈕樣式 */
+    .btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      transition: all 0.16s ease;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none !important;
+    }
+
+    .btn-primary {
+      background: var(--garden);
+      color: var(--white);
+      box-shadow: 0 4px 12px rgba(30, 77, 59, 0.2);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--deep);
+      transform: translateY(-1px);
+    }
+
+    .btn-honey {
+      background: var(--honey);
+      color: var(--deep);
+      box-shadow: 0 4px 12px rgba(245, 183, 0, 0.25);
+    }
+
+    .btn-honey:hover:not(:disabled) {
+      background: #FFCA28;
+      transform: translateY(-1px);
+    }
+
+    .btn-light {
+      background: var(--mist);
+      color: var(--garden);
+      border: 1px solid var(--line);
+    }
+
+    .btn-light:hover:not(:disabled) {
+      background: var(--honey-soft);
+      border-color: #E8CF78;
+    }
+
+    .btn-outline {
+      background: var(--white);
+      color: var(--garden);
+      border: 1px solid var(--garden);
+    }
+
+    .btn-outline:hover:not(:disabled) {
+      background: var(--mist);
+    }
+
+    .btn-danger-soft {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border: 1px solid rgba(184, 74, 57, 0.22);
+    }
+
+    .btn-danger-soft:hover:not(:disabled) {
+      background: #FAD8D2;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 6px 12px;
+      font-size: 12px;
+      border-radius: 10px;
+    }
+
+    /* 面板標題 */
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .panel-head h2 {
+      margin: 3px 0 0;
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--garden);
+    }
+
+    .icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--honey-soft);
+      color: var(--garden);
+      display: grid;
+      place-items: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    /* 團員填寫區 */
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--garden);
+      margin: 14px 0 7px;
+    }
+
+    .kind-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kind-card {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 14px;
+      padding: 13px 14px;
+      background: var(--white);
+      transition: all 0.16s ease;
+    }
+
+    .kind-card:hover {
+      border-color: #B6CCB0;
+      background: #FCFDF9;
+    }
+
+    .kind-card:has(input:checked) {
+      border-color: var(--honey);
+      background: #FFFDF3;
+      box-shadow: 0 0 0 3px rgba(245, 183, 0, 0.18);
+    }
+
+    .kind-card input {
+      accent-color: var(--garden);
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+    }
+
+    .kind-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--mist);
+      color: var(--leaf);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .kind-card.review .kind-icon {
+      background: #F5EFE3;
+      color: #876533;
+    }
+
+    .kind-card b {
+      display: block;
+      font-size: 14px;
+      color: var(--garden);
+    }
+
+    .kind-card small {
+      display: block;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .form-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .notice-box {
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--mist);
+      color: var(--garden);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .notice-box.show {
+      display: block;
+    }
+
+    /* 回饋篩選與卡片 */
+    .filter-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .filter-tabs {
+      display: inline-flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-tab {
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--muted);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+
+    .filter-tab:hover {
+      border-color: var(--leaf);
+      color: var(--garden);
+    }
+
+    .filter-tab.active {
+      background: var(--garden);
+      color: var(--white);
+      border-color: var(--garden);
+    }
+
+    .response-list {
+      display: grid;
+      gap: 12px;
+    }
+
+    .response-card {
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--leaf);
+      border-radius: 14px;
+      padding: 15px 18px;
+      background: var(--white);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .response-card:hover {
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .response-card.review {
+      border-left-color: var(--honey);
+    }
+
+    .response-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .response-author {
+      font-weight: 800;
+      color: var(--garden);
+      font-size: 14px;
+    }
+
+    .tag-praise {
+      background: #E2F2E7;
+      color: var(--garden);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .tag-review {
+      background: var(--honey-soft);
+      color: #7D5A00;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 10px;
+      border-radius: 999px;
+    }
+
+    .response-time {
+      margin-left: auto;
+      font-size: 12px;
+      color: #7B8B82;
+    }
+
+    .response-body {
+      margin: 0;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      font-size: 14px;
+      line-height: 1.75;
+      color: var(--ink);
+    }
+
+    .empty-box {
+      text-align: center;
+      padding: 32px 18px;
+      border: 1px dashed var(--line);
+      border-radius: 16px;
+      background: #FAFDF7;
+      color: var(--muted);
+    }
+
+    .empty-box .empty-icon {
+      font-size: 28px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .empty-box b {
+      display: block;
+      color: var(--garden);
+      font-size: 15px;
+      margin-bottom: 4px;
+    }
+
+    /* 主持人區塊 */
+    .host-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .progress-meta strong {
+      color: var(--garden);
+    }
+
+    .progress-track {
+      height: 9px;
+      border-radius: 999px;
+      background: #E7EFE6;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0;
+      background: linear-gradient(90deg, var(--leaf), var(--honey));
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .roster-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .roster-chip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: #FCFDF9;
+      font-size: 12px;
+    }
+
+    .roster-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #C4D0C7;
+      flex-shrink: 0;
+    }
+
+    .dot.done {
+      background: #2E9E5B;
+    }
+
+    .participant-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .participant-check {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--white);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      transition: all 0.14s ease;
+    }
+
+    .participant-check:has(input:checked) {
+      background: #F4FAF0;
+      border-color: #9CC2A7;
+      color: var(--garden);
+    }
+
+    .participant-check input {
+      accent-color: var(--garden);
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    .manual-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--white);
+    }
+
+    .history-item.current {
+      background: #FFFDF3;
+      border-color: #E7C95C;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* 彈窗 Dialog */
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 24px;
+      width: min(440px, calc(100% - 28px));
+      background: var(--white);
+      color: var(--ink);
+      box-shadow: var(--shadow-lg);
+      margin: auto;
+    }
+
+    dialog::backdrop {
+      background: rgba(16, 38, 28, 0.56);
+      backdrop-filter: blur(3px);
+    }
+
+    .dialog-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .dialog-head h3 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 900;
+      color: var(--garden);
+    }
+
+    .dialog-foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    /* 吐司提示 */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translate(-50%, 24px);
+      background: var(--deep);
+      color: var(--white);
+      border: 1px solid rgba(245, 183, 0, 0.35);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+      box-shadow: var(--shadow-md);
+      max-width: calc(100% - 32px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    footer {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 22px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 860px) {
+      .host-grid {
+        grid-template-columns: 1fr;
+      }
+      .participant-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .topbar-inner {
+        padding: 10px 14px;
+      }
+      .shell {
+        padding: 20px 14px 56px;
+      }
+      .panel {
+        padding: 18px 16px;
+        border-radius: 16px;
+      }
+      .welcome {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .welcome-badge {
+        width: 100%;
+      }
+      .kind-grid,
+      .roster-grid {
+        grid-template-columns: 1fr;
+      }
+      .participant-grid {
+        grid-template-columns: 1fr;
+      }
+      .response-time {
+        margin-left: 0;
+        width: 100%;
+      }
+      .mode-switch {
+        width: 100%;
+      }
+      .mode-btn {
+        flex: 1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- 頂部導覽與模式切換 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandHomeBtn" title="回到目前週次">
+        <span class="brand-mark">♥</span>
+        <span>
+          Bee Kids
+          <small>TEAM REFLECTION</small>
+        </span>
+      </button>
+
+      <nav class="mode-switch" aria-label="頁面模式切換">
+        <button type="button" class="mode-btn active" id="tabMember" data-mode="member">
+          <span>✎</span>
+          <span>團員填寫／觀看</span>
+        </button>
+        <button type="button" class="mode-btn" id="tabHost" data-mode="host">
+          <span>⚙</span>
+          <span>主持人管理</span>
+        </button>
+      </nav>
+
+      <div class="live-pill" id="syncIndicator" title="跨分頁與本機狀態已連線">
+        <span class="live-dot"></span>
+        <span id="syncStatusText">即時同步中</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 歡迎與目前週次狀態 -->
+    <section class="welcome">
+      <div>
+        <div class="kicker" id="roleKicker">BEE KIDS · MEMBER SPACE</div>
+        <h1 id="pageHeading">本週團隊回饋與檢討</h1>
+        <p id="pageSubtitle">看見彼此的付出，也一起整理可以成長的地方；填寫與主持人設定會即時連動。</p>
+      </div>
+      <div class="welcome-badge">
+        <div class="welcome-star">✳</div>
+        <div>
+          <div class="text-xs font-bold text-[#2E6B52]">目前檢討週次</div>
+          <div id="headerWeekLabel" class="text-sm font-black text-[#1E4D3B]">載入中…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 共用週次切換橫幅 -->
+    <section class="panel week-banner">
+      <div class="week-top">
+        <div>
+          <div class="kicker">WEEKLY SESSION</div>
+          <h2 class="week-title" id="weekTitle">尚未建立週次</h2>
+          <div class="week-meta">
+            <span id="weekDate">—</span>
+            <span>·</span>
+            <span id="weekStatSummary">0 位參與者 · 0 則回饋</span>
+          </div>
+        </div>
+
+        <div class="week-controls" id="hostWeekControls" style="display:none;">
+          <select id="weekSelect" class="select-input" aria-label="切換檢討週次"></select>
+          <button type="button" class="btn btn-honey" id="newWeeklyBtn">＋ 新增本週檢討</button>
+          <button type="button" class="btn btn-light" id="newExtraBtn">＋ 額外檢討</button>
+        </div>
+
+        <div class="week-controls" id="memberWeekControls">
+          <select id="memberWeekSelect" class="select-input" aria-label="選擇週次"></select>
+        </div>
+      </div>
+
+      <div class="status-strip">
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <span class="text-xs font-bold text-[#5A6B62]">回饋公開狀態</span>
+          <span id="visibilityBadge" class="badge badge-hidden">隱藏中</span>
+          <span id="visibilityDesc" class="text-xs text-[#5A6B62]">主持人公開後，團員即可瀏覽所有回饋。</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline" id="quickToggleVisibilityBtn" style="display:none;">
+          切換公開狀態
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 團員模式視圖 ==================== -->
+    <div id="memberView">
+      <!-- 填寫回饋表單 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">SHARE YOUR VOICE</div>
+            <h2>留下本週回饋</h2>
+          </div>
+          <div class="icon-box">✎</div>
+        </div>
+        <p class="text-xs text-[#5A6B62] mb-4">
+          請寫下具體事件、觀察或感受。每一則回饋都會獨立保存，並即時同步給主持人與團隊。
+        </p>
+
+        <form id="feedbackForm">
+          <label for="authorSelect" class="field-label">你的姓名</label>
+          <select id="authorSelect" class="select-input w-full max-w-xs" required>
+            <option value="">請選擇姓名</option>
+          </select>
+
+          <label class="field-label">回饋類型</label>
+          <div class="kind-grid">
+            <label class="kind-card praise">
+              <input type="radio" name="kind" value="讚美" checked>
+              <span class="kind-icon">✿</span>
+              <span>
+                <b>讚美</b>
+                <small>看見值得肯定的事與付出</small>
+              </span>
+            </label>
+            <label class="kind-card review">
+              <input type="radio" name="kind" value="檢討">
+              <span class="kind-icon">↗</span>
+              <span>
+                <b>檢討</b>
+                <small>整理流程或下次可調整的地方</small>
+              </span>
+            </label>
+          </div>
+
+          <label for="feedbackText" class="field-label">回饋內容</label>
+          <textarea
+            id="feedbackText"
+            class="textarea-input w-full"
+            rows="4"
+            maxlength="2000"
+            placeholder="例如：今天帶領小朋友分組時，很感謝〇〇主動補位支援；另外器材收整時間可以提早 5 分鐘……"
+            required
+          ></textarea>
+
+          <div class="form-footer">
+            <span id="charCount" class="text-xs text-[#7B8B82]">0 / 2000</span>
+            <button type="submit" class="btn btn-primary" id="submitFeedbackBtn">送出回饋</button>
+          </div>
+        </form>
+
+        <div id="formNotice" class="notice-box" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- 團員檢視回饋區 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">TEAM RESPONSES</div>
+            <h2>本週回饋內容</h2>
+          </div>
+          <span id="memberCountBadge" class="badge badge-neutral">隱藏中</span>
+        </div>
+
+        <div id="memberFilterBar" class="filter-bar" style="display:none;">
+          <div class="filter-tabs" role="tablist" aria-label="篩選回饋類型">
+            <button type="button" class="filter-tab active" data-member-filter="all">全部</button>
+            <button type="button" class="filter-tab" data-member-filter="讚美">✿ 讚美</button>
+            <button type="button" class="filter-tab" data-member-filter="檢討">↗ 檢討</button>
+          </div>
+          <input
+            type="search"
+            id="memberSearchInput"
+            class="text-input text-xs py-2 px-3 w-full sm:w-56"
+            placeholder="搜尋姓名或關鍵字…"
+          >
+        </div>
+
+        <div id="memberEmptyState" class="empty-box">
+          <span class="empty-icon">☘</span>
+          <b>回饋內容目前隱藏</b>
+          <p>主持人公開後，所有團員即可在這裡查看與篩選本週回饋。</p>
+        </div>
+        <div id="memberResponseList" class="response-list"></div>
+      </section>
+    </div>
+
+    <!-- ==================== 主持人模式視圖 ==================== -->
+    <div id="hostView" style="display:none;">
+      <div class="host-grid">
+        <!-- 檢討設置與填寫進度 -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">REVIEW CONTROL</div>
+              <h2>檢討設置與進度</h2>
+            </div>
+            <div class="icon-box">⚙</div>
+          </div>
+
+          <label for="visibilitySelect" class="field-label mt-0">回饋內容顯示狀態</label>
+          <select id="visibilitySelect" class="select-input w-full">
+            <option value="hidden">隱藏回饋內容（僅主持人可見）</option>
+            <option value="visible">顯示回饋內容（團員頁同步公開）</option>
+          </select>
+
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span>本週填寫進度</span>
+              <strong id="progressText">0 / 0 人已填寫</strong>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-fill"></div>
+            </div>
+          </div>
+
+          <div class="mt-4">
+            <div class="text-xs font-bold text-[#1E4D3B] mb-1">參與人員填寫狀態</div>
+            <div id="rosterList" class="roster-grid"></div>
+          </div>
+
+          <div class="flex flex-wrap gap-2 mt-5 pt-4 border-t border-[#E5EEE0]">
+            <button type="button" class="btn btn-outline btn-sm" id="exportCsvBtn">↓ 匯出本週 CSV</button>
+            <button type="button" class="btn btn-light btn-sm" id="renameWeekBtn">重新命名週次</button>
+            <button type="button" class="btn btn-danger-soft btn-sm" id="deleteWeekBtn">刪除目前週次</button>
+          </div>
+        </section>
+
+        <!-- 參與人員與服事名單同步 -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <div class="kicker">PARTICIPANTS & ROSTER</div>
+              <h2>本週參與人員</h2>
+            </div>
+            <div class="icon-box">♧</div>
+          </div>
+
+          <p class="text-xs text-[#5A6B62] mb-3">
+            可同步 Google 試算表服事名單（排除「休息」狀態），或直接手動新增成員與勾選本週參與者。
+          </p>
+
+          <div class="flex items-center justify-between gap-2 flex-wrap bg-[#F6FAF3] p-3 rounded-xl border border-[#DCE8D6]">
+            <span id="rosterSyncStatus" class="text-xs text-[#43554C] font-medium">尚未同步服事名單</span>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-sm btn-light" id="syncRosterBtn">↻ 同步試算表</button>
+              <button type="button" class="btn btn-sm btn-light" id="loadSampleRosterBtn">載入範例名單</button>
+            </div>
+          </div>
+
+          <div class="manual-add-row">
+            <input
+              type="text"
+              id="manualMemberInput"
+              class="text-input flex-1 text-sm py-2"
+              placeholder="手動新增同工姓名（例如：小蜜蜂）"
+              maxlength="30"
+            >
+            <button type="button" class="btn btn-sm btn-primary" id="addMemberBtn">＋ 加入名單</button>
+          </div>
+
+          <div id="participantList" class="participant-grid"></div>
+        </section>
+      </div>
+
+      <!-- 主持人查看所有回饋 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">HOST FEEDBACK STREAM</div>
+            <h2>本週回饋內容總覽</h2>
+          </div>
+          <span id="hostCountBadge" class="badge badge-neutral">0 則</span>
+        </div>
+
+        <div class="filter-bar">
+          <div class="filter-tabs" role="tablist" aria-label="主持人篩選回饋類型">
+            <button type="button" class="filter-tab active" data-host-filter="all">全部</button>
+            <button type="button" class="filter-tab" data-host-filter="讚美">✿ 讚美</button>
+            <button type="button" class="filter-tab" data-host-filter="檢討">↗ 檢討</button>
+          </div>
+          <input
+            type="search"
+            id="hostSearchInput"
+            class="text-input text-xs py-2 px-3 w-full sm:w-56"
+            placeholder="搜尋姓名或關鍵字…"
+          >
+        </div>
+
+        <div id="hostEmptyState" class="empty-box">
+          <span class="empty-icon">☘</span>
+          <b>目前尚無回饋</b>
+          <p>團員送出回饋後，內容會即時出現在這裡。</p>
+        </div>
+        <div id="hostResponseList" class="response-list"></div>
+      </section>
+
+      <!-- 歷史週次與資料備份還原 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">HISTORY & BACKUP</div>
+            <h2>歷史週次與資料備份</h2>
+          </div>
+          <div class="icon-box">▤</div>
+        </div>
+
+        <p class="text-xs text-[#5A6B62] mb-4">
+          切換歷史週次、下載各週 CSV，或匯出/還原完整 JSON 備份檔（包含所有週次、成員名單與回饋）。
+        </p>
+
+        <div class="flex flex-wrap gap-2 mb-4 pb-4 border-b border-[#E5EEE0]">
+          <button type="button" class="btn btn-sm btn-outline" id="exportJsonBtn">⤓ 匯出完整 JSON 備份</button>
+          <button type="button" class="btn btn-sm btn-light" id="importJsonTriggerBtn">⤒ 匯入 JSON 備份</button>
+          <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden">
+          <button type="button" class="btn btn-sm btn-danger-soft ml-auto" id="resetDemoBtn">重設為初始示範資料</button>
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <span>Bee Kids｜團隊回饋與檢討工具</span>
+    <span>以彼此成全為目標 · 跨分頁即時連動已啟用</span>
+  </footer>
+
+  <!-- 新增額外檢討 Dialog -->
+  <dialog id="extraWeekDialog">
+    <form method="dialog" id="extraWeekForm">
+      <div class="dialog-head">
+        <h3>新增額外檢討</h3>
+        <button type="button" class="btn btn-sm btn-light" id="closeExtraDialogBtn" aria-label="關閉">✕</button>
+      </div>
+      <label for="extraWeekName" class="field-label mt-0">檢討名稱</label>
+      <input id="extraWeekName" class="text-input w-full" placeholder="例如：親子營行前檢討" required>
+
+      <label for="extraWeekDate" class="field-label">檢討日期</label>
+      <input id="extraWeekDate" type="date" class="text-input w-full" required>
+
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-light" id="cancelExtraDialogBtn">取消</button>
+        <button type="submit" class="btn btn-primary">建立檢討</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 重新命名週次 Dialog -->
+  <dialog id="renameWeekDialog">
+    <form method="dialog" id="renameWeekForm">
+      <div class="dialog-head">
+        <h3>重新命名檢討週次</h3>
+        <button type="button" class="btn btn-sm btn-light" id="closeRenameDialogBtn" aria-label="關閉">✕</button>
+      </div>
+      <label for="renameWeekInput" class="field-label mt-0">週次名稱</label>
+      <input id="renameWeekInput" class="text-input w-full" maxlength="80" required>
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-light" id="cancelRenameDialogBtn">取消</button>
+        <button type="submit" class="btn btn-primary">儲存名稱</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 確認操作 Dialog（取代原生 confirm） -->
+  <dialog id="confirmDialog">
+    <div class="dialog-head">
+      <h3 id="confirmTitle">請確認操作</h3>
+      <button type="button" class="btn btn-sm btn-light" id="closeConfirmDialogBtn" aria-label="關閉">✕</button>
+    </div>
+    <p id="confirmMessage" class="text-sm text-[#43554C] m-0"></p>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-light" id="cancelConfirmBtn">取消</button>
+      <button type="button" class="btn btn-danger-soft" id="acceptConfirmBtn">確定執行</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'beekids-team-review-v2';
+      const MODE_KEY = 'beekids-active-mode';
+      const CHANNEL_NAME = 'beekids-reflection-sync-v2';
+      const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR3P6p5UnGEkOSwMfRDNtmxhiTmpQigTBUe-CEWVKWLJNXDntJLeEE2XA3xpdi-iX_tMZsrdCT0RtAM/pub?gid=499184396&single=true&output=csv';
+
+      const SAMPLE_NAMES = ['林牧羊', '陳恩典', '黃喜樂', '張平安', '周信心', '許愛心'];
+
+      // 廣播頻道與自訂事件，確保同一分頁或跨分頁狀態即時雙向同步
+      const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
+      const emitter = new EventTarget();
+
+      const $ = (id) => document.getElementById(id);
+
+      let activeMode = sessionStorage.getItem(MODE_KEY) || 'member';
+      let memberFilter = 'all';
+      let hostFilter = 'all';
+      let memberQuery = '';
+      let hostQuery = '';
+      let pendingConfirmAction = null;
+
+      function uid() {
+        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+          return window.crypto.randomUUID();
+        }
+        return `id-${Date.now()}-${Math.random().toString(16).slice(2, 9)}`;
+      }
+
+      function dateISO(d = new Date()) {
+        const dt = new Date(d);
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const day = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function nextSundayISO() {
+        const now = new Date();
+        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const diff = (7 - d.getDay()) % 7;
+        d.setDate(d.getDate() + diff);
+        return dateISO(d);
+      }
+
+      function formatPrettyDate(iso) {
+        if (!iso) return '未設定日期';
+        const parts = String(iso).split('-');
+        if (parts.length !== 3) return iso;
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (Number.isNaN(dt.getTime())) return iso;
+        return new Intl.DateTimeFormat('zh-TW', {
+          year: 'numeric',
+          month: 'long',
+          day: 'numeric',
+          weekday: 'short'
+        }).format(dt);
+      }
+
+      function formatTimeShort(isoStr) {
+        const dt = new Date(isoStr);
+        if (Number.isNaN(dt.getTime())) return '';
+        return new Intl.DateTimeFormat('zh-TW', {
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false
+        }).format(dt);
+      }
+
+      function sundayTitle(iso) {
+        const [y, m, d] = String(iso).split('-').map(Number);
+        return `${y} 年 ${m} 月 ${d} 日｜本週檢討`;
+      }
+
+      function createSeedData() {
+        const m1 = { id: uid(), name: '林牧羊', active: true };
+        const m2 = { id: uid(), name: '陳恩典', active: true };
+        const m3 = { id: uid(), name: '黃喜樂', active: true };
+        const m4 = { id: uid(), name: '張平安', active: true };
+        const m5 = { id: uid(), name: '周信心', active: true };
+
+        const sunDate = nextSundayISO();
+        const weekId = uid();
+        const baseTime = Date.now() - 3600 * 1000 * 2;
+
+        return {
+          members: [m1, m2, m3, m4, m5],
+          weeks: [
+            {
+              id: weekId,
+              name: sundayTitle(sunDate),
+              date: sunDate,
+              type: 'weekly',
+              visibility: 'visible',
+              participantIds: [m1.id, m2.id, m3.id, m4.id, m5.id],
+              createdAt: new Date(baseTime).toISOString(),
+              feedbacks: [
+                {
+                  id: uid(),
+                  authorId: m1.id,
+                  author: m1.name,
+                  kind: '讚美',
+                  content: '感謝恩典與喜樂提早到場布置教室，讓小朋友一進來就感受到溫暖與安全感。',
+                  createdAt: new Date(baseTime + 600000).toISOString()
+                },
+                {
+                  id: uid(),
+                  authorId: m2.id,
+                  author: m2.name,
+                  kind: '檢討',
+                  content: '帶動唱與故事時間的銜接可以再多留 3 分鐘緩衝，避免最後收尾太趕。',
+                  createdAt: new Date(baseTime + 1200000).toISOString()
+                }
+              ]
+            }
+          ],
+          currentWeekId: weekId
+        };
+      }
+
+      function normalizeDB(raw) {
+        const fallback = { members: [], weeks: [], currentWeekId: null };
+        if (!raw || typeof raw !== 'object') return fallback;
+
+        const members = Array.isArray(raw.members)
+          ? raw.members
+              .filter((m) => m && typeof m.name === 'string' && m.name.trim())
+              .map((m) => ({
+                id: m.id || uid(),
+                name: m.name.trim(),
+                active: m.active !== false
+              }))
+          : [];
+
+        const weeks = Array.isArray(raw.weeks)
+          ? raw.weeks
+              .filter((w) => w && typeof w === 'object')
+              .map((w) => {
+                const isPub = w.visibility === 'visible' || w.phase === 'discussion' || w.phase === 'published';
+                const pIds = Array.isArray(w.participantIds)
+                  ? w.participantIds
+                      .map((pid) => members.find((m) => m.id === pid || m.name === pid)?.id)
+                      .filter(Boolean)
+                  : members.filter((m) => m.active).map((m) => m.id);
+
+                const feedbacks = Array.isArray(w.feedbacks)
+                  ? w.feedbacks.map((f) => {
+                      const matchedMember = members.find((m) => m.id === f.authorId || m.name === f.author);
+                      return {
+                        id: f.id || uid(),
+                        authorId: f.authorId || matchedMember?.id || '',
+                        author: f.author || matchedMember?.name || '未具名同工',
+                        kind: f.kind === '檢討' ? '檢討' : '讚美',
+                        content: String(f.content || '').trim(),
+                        createdAt: f.createdAt || new Date().toISOString()
+                      };
+                    })
+                  : [];
+
+                return {
+                  id: w.id || uid(),
+                  name: String(w.name || '未命名檢討').trim(),
+                  date: w.date || dateISO(),
+                  type: w.type === 'weekly' ? 'weekly' : 'extra',
+                  visibility: isPub ? 'visible' : 'hidden',
+                  participantIds: [...new Set(pIds)],
+                  createdAt: w.createdAt || new Date().toISOString(),
+                  feedbacks
+                };
+              })
+          : [];
+
+        let currentWeekId = raw.currentWeekId || null;
+        if (!weeks.some((w) => w.id === currentWeekId)) {
+          currentWeekId = weeks[0]?.id || null;
+        }
+
+        return { members, weeks, currentWeekId };
+      }
+
+      function loadDB() {
+        try {
+          const rawStr = localStorage.getItem(STORAGE_KEY);
+          if (!rawStr) {
+            const seeded = createSeedData();
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
+            return seeded;
+          }
+          return normalizeDB(JSON.parse(rawStr));
+        } catch (err) {
+          console.error('讀取本機資料失敗，使用安全預設值：', err);
+          return createSeedData();
+        }
+      }
+
+      let db = loadDB();
+
+      function persistAndNotify(reason = 'update') {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        } catch (err) {
+          console.error('寫入 localStorage 失敗：', err);
+          showToast('儲存空間受限，請留意匯出 JSON 備份');
+        }
+
+        const payload = { reason, updatedAt: Date.now(), source: uid() };
+        if (channel) {
+          try {
+            channel.postMessage(payload);
+          } catch (e) {
+            // 忽略不支援的廣播例外
+          }
+        }
+        emitter.dispatchEvent(new CustomEvent('db:sync', { detail: payload }));
+        updateSyncBadge('剛剛已同步');
+      }
+
+      function updateSyncBadge(text) {
+        const el = $('syncStatusText');
+        if (el) el.textContent = text;
+      }
+
+      function getCurrentWeek() {
+        if (!db.weeks.length) return null;
+        return db.weeks.find((w) => w.id === db.currentWeekId) || db.weeks[0];
+      }
+
+      function getParticipants(week) {
+        if (!week) return [];
+        const idSet = new Set(Array.isArray(week.participantIds) ? week.participantIds : []);
+        return db.members.filter((m) => m.active && idSet.has(m.id));
+      }
+
+      function isWeekVisible(week) {
+        return Boolean(week && week.visibility === 'visible');
+      }
+
+      function showToast(msg) {
+        const toast = $('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2500);
+      }
+
+      function openConfirm(title, message, onAccept) {
+        $('confirmTitle').textContent = title;
+        $('confirmMessage').textContent = message;
+        pendingConfirmAction = onAccept;
+        const dlg = $('confirmDialog');
+        if (typeof dlg.showModal === 'function') {
+          dlg.showModal();
+        }
+      }
+
+      // 週次管理
+      function addWeek(name, dateStr, type = 'extra') {
+        const activeIds = db.members.filter((m) => m.active).map((m) => m.id);
+        const newWeek = {
+          id: uid(),
+          name: name.trim(),
+          date: dateStr || dateISO(),
+          type,
+          visibility: 'hidden',
+          participantIds: activeIds,
+          createdAt: new Date().toISOString(),
+          feedbacks: []
+        };
+        db.weeks.unshift(newWeek);
+        db.currentWeekId = newWeek.id;
+        persistAndNotify('addWeek');
+        renderAll();
+      }
+
+      function setCurrentWeek(weekId) {
+        if (!db.weeks.some((w) => w.id === weekId)) return;
+        db.currentWeekId = weekId;
+        persistAndNotify('selectWeek');
+        renderAll();
+      }
+
+      function setWeekVisibility(visibility) {
+        const week = getCurrentWeek();
+        if (!week) return;
+        week.visibility = visibility === 'visible' ? 'visible' : 'hidden';
+        persistAndNotify('visibility');
+        renderAll();
+        showToast(week.visibility === 'visible' ? '已公開本週回饋（團員頁即時顯示）' : '已隱藏本週回饋（團員頁即時隱藏）');
+      }
+
+      // 成員名單同步與管理
+      function parseCSV(text) {
+        const rows = [];
+        let row = [];
+        let cell = '';
+        let quoted = false;
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          if (quoted) {
+            if (ch === '"' && text[i + 1] === '"') {
+              cell += '"';
+              i++;
+            } else if (ch === '"') {
+              quoted = false;
+            } else {
+              cell += ch;
+            }
+          } else if (ch === '"') {
+            quoted = true;
+          } else if (ch === ',') {
+            row.push(cell);
+            cell = '';
+          } else if (ch === '\n') {
+            row.push(cell.replace(/\r$/, ''));
+            rows.push(row);
+            row = [];
+            cell = '';
+          } else {
+            cell += ch;
+          }
+        }
+        if (cell.length || row.length) {
+          row.push(cell.replace(/\r$/, ''));
+          rows.push(row);
+        }
+        return rows.filter((r) => r.some((v) => String(v).trim() !== ''));
+      }
+
+      function normName(name) {
+        return String(name || '').replace(/[\s　]+/g, '').toLowerCase();
+      }
+
+      function applyRosterNames(names, sourceLabel) {
+        const cleaned = [...new Set(
+          names
+            .map((n) => String(n || '').trim())
+            .filter(Boolean)
+        )];
+        if (!cleaned.length) {
+          throw new Error('沒有可用的成員姓名。');
+        }
+
+        const existingMap = new Map(db.members.map((m) => [normName(m.name), m]));
+        const syncedActive = cleaned.map((name) => {
+          const found = existingMap.get(normName(name));
+          return found ? { ...found, name, active: true } : { id: uid(), name, active: true };
+        });
+
+        const activeIds = new Set(syncedActive.map((m) => m.id));
+        const inactiveOnes = db.members
+          .filter((m) => !activeIds.has(m.id))
+          .map((m) => ({ ...m, active: false }));
+
+        db.members = [...syncedActive, ...inactiveOnes];
+
+        const curWeek = getCurrentWeek();
+        if (curWeek) {
+          const set = new Set(curWeek.participantIds || []);
+          syncedActive.forEach((m) => set.add(m.id));
+          curWeek.participantIds = [...set];
+        }
+
+        persistAndNotify('rosterSync');
+        renderAll();
+        showToast(`${sourceLabel}：已更新 ${syncedActive.length} 位服事人員`);
+      }
+
+      function importRosterFromCSV(csvText) {
+        const rows = parseCSV(csvText);
+        if (rows.length < 2) {
+          throw new Error('CSV 內容不足，找不到資料列。');
+        }
+        const headers = rows[0].map((h) => String(h).trim());
+        const nameIdx = headers.findIndex((h) => /(姓名|名字|人員|成員|同工|服事者)/.test(h));
+        const statusIdx = headers.findIndex((h) => /(服事狀態|服事情況|狀態|服事情形)/.test(h));
+
+        if (nameIdx < 0 || statusIdx < 0) {
+          throw new Error(`找不到姓名或狀態欄位（目前欄位：${headers.join('、')}）`);
+        }
+
+        const names = [];
+        rows.slice(1).forEach((r) => {
+          const name = String(r[nameIdx] || '').trim();
+          const status = String(r[statusIdx] || '').trim();
+          if (name && status && !/休息/.test(status)) {
+            names.push(name);
+          }
+        });
+
+        if (!names.length) {
+          throw new Error('目前沒有符合「非休息狀態」的成員。');
+        }
+
+        applyRosterNames(names, 'Google 試算表同步完成');
+        $('rosterSyncStatus').textContent = `已同步 ${names.length} 位服事人員（已排除休息）`;
+      }
+
+      async function syncGoogleRoster() {
+        const statusEl = $('rosterSyncStatus');
+        statusEl.textContent = '正在同步 Google 試算表服事名單…';
+        try {
+          const res = await fetch(CSV_URL, { cache: 'no-store' });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const csvText = await res.text();
+          importRosterFromCSV(csvText);
+        } catch (err) {
+          console.warn('Google CSV 同步失敗：', err);
+          statusEl.textContent = '無法連線 Google 試算表，可使用「載入範例名單」或手動新增成員。';
+          showToast('試算表連線失敗，已保留目前名單並提供手動備援');
+        }
+      }
+
+      function addManualMember(name) {
+        const trimmed = String(name || '').trim();
+        if (!trimmed) return;
+        const existing = db.members.find((m) => normName(m.name) === normName(trimmed));
+        let targetMember;
+        if (existing) {
+          existing.active = true;
+          existing.name = trimmed;
+          targetMember = existing;
+        } else {
+          targetMember = { id: uid(), name: trimmed, active: true };
+          db.members.push(targetMember);
+        }
+
+        const week = getCurrentWeek();
+        if (week) {
+          const ids = new Set(week.participantIds || []);
+          ids.add(targetMember.id);
+          week.participantIds = [...ids];
+        }
+
+        persistAndNotify('addMember');
+        renderAll();
+        showToast(`已加入成員「${trimmed}」並勾選本週參與`);
+      }
+
+      // 匯出 CSV 與 JSON 備份/還原
+      function exportWeekCSV(week) {
+        if (!week) {
+          showToast('目前沒有可匯出的週次');
+          return;
+        }
+        const headers = ['週次', '日期', '填寫者', '類型', '回饋內容', '填寫時間'];
+        const sorted = (week.feedbacks || [])
+          .slice()
+          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+
+        const lines = [
+          headers,
+          ...sorted.map((f) => [week.name, week.date, f.author, f.kind, f.content, f.createdAt])
+        ];
+
+        const csvContent = '\ufeff' + lines
+          .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
+          .join('\r\n');
+
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `BeeKids_回饋_${week.date}_${week.name.replace(/[\\/:*?"<>|]/g, '_')}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        showToast(`已下載「${week.name}」CSV`);
+      }
+
+      function exportFullJSON() {
+        const payload = {
+          app: 'BeeKids-Team-Reflection',
+          exportedAt: new Date().toISOString(),
+          data: db
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `BeeKids_完整備份_${dateISO()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1200);
+        showToast('已匯出完整 JSON 備份檔');
+      }
+
+      function importFullJSON(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result || '{}'));
+            const candidate = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
+            const normalized = normalizeDB(candidate);
+            if (!normalized.weeks.length && !normalized.members.length) {
+              throw new Error('備份檔內沒有有效的週次或成員資料');
+            }
+            db = normalized;
+            persistAndNotify('importJSON');
+            renderAll();
+            showToast('已成功還原 JSON 備份資料');
+          } catch (err) {
+            console.error('匯入 JSON 失敗：', err);
+            showToast(`匯入失敗：${err.message}`);
+          }
+        };
+        reader.readAsText(file, 'utf-8');
+      }
+
+      // 渲染畫面
+      function renderMode() {
+        const isHost = activeMode === 'host';
+        sessionStorage.setItem(MODE_KEY, activeMode);
+
+        $('tabMember').classList.toggle('active', !isHost);
+        $('tabHost').classList.toggle('active', isHost);
+
+        $('memberView').style.display = isHost ? 'none' : 'block';
+        $('hostView').style.display = isHost ? 'block' : 'none';
+
+        $('hostWeekControls').style.display = isHost ? 'flex' : 'none';
+        $('memberWeekControls').style.display = isHost ? 'none' : 'flex';
+        $('quickToggleVisibilityBtn').style.display = isHost ? 'inline-flex' : 'none';
+
+        $('roleKicker').textContent = isHost ? 'BEE KIDS · HOST MANAGEMENT' : 'BEE KIDS · MEMBER SPACE';
+        $('pageHeading').textContent = isHost ? '主持人管理與檢討控制台' : '本週團隊回饋與檢討';
+        $('pageSubtitle').textContent = isHost
+          ? '管理檢討週次、公開狀態、參與人員與進度；任何調整都會即時同步至團員頁。'
+          : '看見彼此的付出，也一起整理可以成長的地方；送出後會即時保存。';
+      }
+
+      function renderWeekHeader() {
+        const week = getCurrentWeek();
+        const ps = getParticipants(week);
+        const feedbacks = week?.feedbacks || [];
+        const visible = isWeekVisible(week);
+
+        $('headerWeekLabel').textContent = week ? week.name : '尚未建立週次';
+        $('weekTitle').textContent = week ? week.name : '尚未建立檢討週次';
+        $('weekDate').textContent = week ? formatPrettyDate(week.date) : '請至主持人管理新增週次';
+        $('weekStatSummary').textContent = `${ps.length} 位參與者 · ${feedbacks.length} 則回饋`;
+
+        const optionsHtml = db.weeks.length
+          ? db.weeks.map((w) => `<option value="${w.id}" ${w.id === week?.id ? 'selected' : ''}>${w.name}</option>`).join('')
+          : '<option value="">尚未建立週次</option>';
+
+        $('weekSelect').innerHTML = optionsHtml;
+        $('memberWeekSelect').innerHTML = optionsHtml;
+        $('weekSelect').disabled = !db.weeks.length;
+        $('memberWeekSelect').disabled = !db.weeks.length;
+
+        const badge = $('visibilityBadge');
+        badge.textContent = visible ? '公開顯示中' : '隱藏中';
+        badge.className = `badge ${visible ? 'badge-visible' : 'badge-hidden'}`;
+
+        if (activeMode === 'host') {
+          $('visibilityDesc').textContent = visible
+            ? '團員目前可在團員頁查看本週所有回饋。'
+            : '團員目前只能填寫回饋，無法看到他人的回饋內容。';
+          $('quickToggleVisibilityBtn').disabled = !week;
+          $('quickToggleVisibilityBtn').textContent = visible ? '設為隱藏' : '一鍵公開回饋';
+        } else {
+          $('visibilityDesc').textContent = visible
+            ? '主持人已公開本週回饋，下方可瀏覽與篩選內容。'
+            : '回饋內容尚未公開；你仍可安心留下本週回饋。';
+        }
+      }
+
+      function filterFeedbacks(list, kindFilter, query) {
+        const q = String(query || '').trim().toLowerCase();
+        return (list || [])
+          .slice()
+          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt))
+          .filter((item) => {
+            if (kindFilter !== 'all' && item.kind !== kindFilter) return false;
+            if (!q) return true;
+            const hay = `${item.author || ''} ${item.kind || ''} ${item.content || ''}`.toLowerCase();
+            return hay.includes(q);
+          });
+      }
+
+      function buildResponseCardsHTML(items) {
+        return items
+          .map((f) => {
+            const isReview = f.kind === '檢討';
+            const tagClass = isReview ? 'tag-review' : 'tag-praise';
+            const symbol = isReview ? '↗' : '✿';
+            return `
+              <article class="response-card ${isReview ? 'review' : ''}">
+                <div class="response-top">
+                  <span class="response-author">${escapeHTML(f.author)}</span>
+                  <span class="${tagClass}">${symbol} ${escapeHTML(f.kind)}</span>
+                  <time class="response-time" datetime="${escapeHTML(f.createdAt)}">${escapeHTML(formatTimeShort(f.createdAt))}</time>
+                </div>
+                <p class="response-body">${escapeHTML(f.content)}</p>
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      function escapeHTML(str) {
+        return String(str ?? '').replace(/[&<>"']/g, (ch) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;'
+        }[ch]));
+      }
+
+      function renderMemberSection() {
+        const week = getCurrentWeek();
+        const ps = getParticipants(week);
+        const select = $('authorSelect');
+        const prevSelected = select.value;
+
+        select.innerHTML = '<option value="">請選擇姓名</option>' +
+          ps.map((m) => `<option value="${escapeHTML(m.id)}">${escapeHTML(m.name)}</option>`).join('');
+
+        if (ps.some((m) => m.id === prevSelected)) {
+          select.value = prevSelected;
+        }
+
+        const canSubmit = Boolean(week && ps.length > 0);
+        $('feedbackForm').querySelectorAll('input, select, textarea, button').forEach((el) => {
+          el.disabled = !canSubmit;
+        });
+
+        if (!week) {
+          $('submitFeedbackBtn').textContent = '目前沒有可填寫的週次';
+        } else if (!ps.length) {
+          $('submitFeedbackBtn').textContent = '本週尚未勾選參與人員';
+        } else {
+          $('submitFeedbackBtn').textContent = '送出回饋';
+        }
+
+        const visible = isWeekVisible(week);
+        const allItems = week?.feedbacks || [];
+
+        if (!visible) {
+          $('memberCountBadge').textContent = '隱藏中';
+          $('memberCountBadge').className = 'badge badge-hidden';
+          $('memberFilterBar').style.display = 'none';
+          $('memberEmptyState').style.display = 'block';
+          $('memberEmptyState').innerHTML = `
+            <span class="empty-icon">☘</span>
+            <b>回饋內容目前隱藏</b>
+            <p>主持人公開後，所有團員即可在這裡查看與篩選本週回饋。</p>
+          `;
+          $('memberResponseList').innerHTML = '';
+          return;
+        }
+
+        const filtered = filterFeedbacks(allItems, memberFilter, memberQuery);
+        $('memberCountBadge').textContent = `${filtered.length} / ${allItems.length} 則`;
+        $('memberCountBadge').className = 'badge badge-visible';
+        $('memberFilterBar').style.display = 'flex';
+
+        if (!filtered.length) {
+          $('memberEmptyState').style.display = 'block';
+          $('memberEmptyState').innerHTML = allItems.length
+            ? `<span class="empty-icon">🔍</span><b>找不到符合條件的回饋</b><p>請調整篩選類型或搜尋關鍵字。</p>`
+            : `<span class="empty-icon">✿</span><b>目前還沒有回饋</b><p>送出第一則讚美或檢討，一起開始這週的整理吧！</p>`;
+          $('memberResponseList').innerHTML = '';
+        } else {
+          $('memberEmptyState').style.display = 'none';
+          $('memberResponseList').innerHTML = buildResponseCardsHTML(filtered);
+        }
+      }
+
+      function renderHostSection() {
+        if (activeMode !== 'host') return;
+        const week = getCurrentWeek();
+        const ps = getParticipants(week);
+        const feedbacks = week?.feedbacks || [];
+        const visible = isWeekVisible(week);
+
+        $('visibilitySelect').disabled = !week;
+        $('visibilitySelect').value = visible ? 'visible' : 'hidden';
+        $('exportCsvBtn').disabled = !week;
+        $('renameWeekBtn').disabled = !week;
+        $('deleteWeekBtn').disabled = !week;
+
+        const submittedIds = new Set(feedbacks.map((f) => f.authorId).filter(Boolean));
+        const submittedNames = new Set(feedbacks.map((f) => f.author).filter(Boolean));
+        const doneCount = ps.filter((m) => submittedIds.has(m.id) || submittedNames.has(m.name)).length;
+        const pct = ps.length ? Math.round((doneCount / ps.length) * 100) : 0;
+
+        $('progressText').textContent = `${doneCount} / ${ps.length} 人已填寫（${pct}%）`;
+        $('progressBar').style.width = `${pct}%`;
+
+        if (!ps.length) {
+          $('rosterList').innerHTML = '<div class="text-xs text-[#7B8B82]">本週尚未勾選參與人員</div>';
+        } else {
+          $('rosterList').innerHTML = ps
+            .map((m) => {
+              const isDone = submittedIds.has(m.id) || submittedNames.has(m.name);
+              return `
+                <div class="roster-chip">
+                  <span class="roster-left">
+                    <span class="dot ${isDone ? 'done' : ''}"></span>
+                    <span>${escapeHTML(m.name)}</span>
+                  </span>
+                  <span class="text-[11px] font-bold ${isDone ? 'text-[#2E6B52]' : 'text-[#8A9990]'}">
+                    ${isDone ? '已填寫' : '未填寫'}
+                  </span>
+                </div>
+              `;
+            })
+            .join('');
+        }
+
+        // 參與人員勾選清單
+        const activeMembers = db.members.filter((m) => m.active);
+        const selectedSet = new Set(week?.participantIds || []);
+        if (!activeMembers.length) {
+          $('participantList').innerHTML = '<div class="text-xs text-[#7B8B82] col-span-full">目前沒有啟用中的成員，請同步試算表或手動加入。</div>';
+        } else {
+          $('participantList').innerHTML = activeMembers
+            .map((m) => {
+              const checked = selectedSet.has(m.id);
+              return `
+                <label class="participant-check">
+                  <input type="checkbox" data-participant-id="${escapeHTML(m.id)}" ${checked ? 'checked' : ''} ${!week ? 'disabled' : ''}>
+                  <span>${escapeHTML(m.name)}</span>
+                </label>
+              `;
+            })
+            .join('');
+        }
+
+        // 主持人回饋列表
+        const filteredHost = filterFeedbacks(feedbacks, hostFilter, hostQuery);
+        $('hostCountBadge').textContent = `${filteredHost.length} / ${feedbacks.length} 則`;
+        if (!filteredHost.length) {
+          $('hostEmptyState').style.display = 'block';
+          $('hostEmptyState').innerHTML = feedbacks.length
+            ? `<span class="empty-icon">🔍</span><b>沒有符合篩選條件的回饋</b><p>可切換類型或清除搜尋文字。</p>`
+            : `<span class="empty-icon">☘</span><b>目前尚無回饋</b><p>團員送出回饋後，內容會即時顯示在這裡。</p>`;
+          $('hostResponseList').innerHTML = '';
+        } else {
+          $('hostEmptyState').style.display = 'none';
+          $('hostResponseList').innerHTML = buildResponseCardsHTML(filteredHost);
+        }
+
+        // 歷史週次清單
+        if (!db.weeks.length) {
+          $('historyList').innerHTML = '<div class="text-xs text-[#7B8B82]">尚無歷史週次，點擊上方「新增本週檢討」開始使用。</div>';
+        } else {
+          $('historyList').innerHTML = db.weeks
+            .map((w) => {
+              const isCurrent = w.id === week?.id;
+              const wVis = isWeekVisible(w);
+              return `
+                <div class="history-item ${isCurrent ? 'current' : ''}">
+                  <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <strong class="text-sm text-[#1E4D3B]">${escapeHTML(w.name)}</strong>
+                      <span class="badge ${wVis ? 'badge-visible' : 'badge-hidden'}">${wVis ? '公開中' : '隱藏中'}</span>
+                    </div>
+                    <div class="text-xs text-[#5A6B62] mt-0.5">
+                      ${escapeHTML(formatPrettyDate(w.date))} · ${(w.feedbacks || []).length} 則回饋
+                    </div>
+                  </div>
+                  <div class="history-actions">
+                    <button type="button" class="btn btn-sm ${isCurrent ? 'btn-honey' : 'btn-light'}" data-select-week="${escapeHTML(w.id)}">
+                      ${isCurrent ? '目前週次' : '切換查看'}
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline" data-download-week="${escapeHTML(w.id)}">
+                      下載 CSV
+                    </button>
+                  </div>
+                </div>
+              `;
+            })
+            .join('');
+        }
+      }
+
+      function renderAll() {
+        renderMode();
+        renderWeekHeader();
+        renderMemberSection();
+        renderHostSection();
+      }
+
+      // 事件綁定
+      function bindEvents() {
+        $('tabMember').addEventListener('click', () => {
+          activeMode = 'member';
+          renderAll();
+        });
+
+        $('tabHost').addEventListener('click', () => {
+          activeMode = 'host';
+          renderAll();
+        });
+
+        $('brandHomeBtn').addEventListener('click', () => {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        $('weekSelect').addEventListener('change', (e) => {
+          if (e.target.value) setCurrentWeek(e.target.value);
+        });
+
+        $('memberWeekSelect').addEventListener('change', (e) => {
+          if (e.target.value) setCurrentWeek(e.target.value);
+        });
+
+        $('newWeeklyBtn').addEventListener('click', () => {
+          const sun = nextSundayISO();
+          const existed = db.weeks.find((w) => w.date === sun && w.type === 'weekly');
+          if (existed) {
+            setCurrentWeek(existed.id);
+            showToast('本週週日檢討已存在，已切換至該週');
+            return;
+          }
+          addWeek(sundayTitle(sun), sun, 'weekly');
+          showToast('已建立本週檢討');
+        });
+
+        // 額外檢討 Dialog
+        $('newExtraBtn').addEventListener('click', () => {
+          $('extraWeekName').value = '';
+          $('extraWeekDate').value = dateISO();
+          $('extraWeekDialog').showModal();
+          $('extraWeekName').focus();
+        });
+
+        $('closeExtraDialogBtn').addEventListener('click', () => $('extraWeekDialog').close());
+        $('cancelExtraDialogBtn').addEventListener('click', () => $('extraWeekDialog').close());
+
+        $('extraWeekForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const name = $('extraWeekName').value.trim();
+          const dateVal = $('extraWeekDate').value;
+          if (!name || !dateVal) return;
+          addWeek(name, dateVal, 'extra');
+          $('extraWeekDialog').close();
+          showToast(`已新增額外檢討「${name}」`);
+        });
+
+        // 公開狀態切換
+        $('visibilitySelect').addEventListener('change', (e) => {
+          setWeekVisibility(e.target.value);
+        });
+
+        $('quickToggleVisibilityBtn').addEventListener('click', () => {
+          const week = getCurrentWeek();
+          if (!week) return;
+          setWeekVisibility(isWeekVisible(week) ? 'hidden' : 'visible');
+        });
+
+        // 重新命名週次 Dialog
+        $('renameWeekBtn').addEventListener('click', () => {
+          const week = getCurrentWeek();
+          if (!week) return;
+          $('renameWeekInput').value = week.name;
+          $('renameWeekDialog').showModal();
+          $('renameWeekInput').focus();
+        });
+
+        $('closeRenameDialogBtn').addEventListener('click', () => $('renameWeekDialog').close());
+        $('cancelRenameDialogBtn').addEventListener('click', () => $('renameWeekDialog').close());
+
+        $('renameWeekForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const week = getCurrentWeek();
+          const nextName = $('renameWeekInput').value.trim();
+          if (!week || !nextName) return;
+          week.name = nextName;
+          persistAndNotify('renameWeek');
+          $('renameWeekDialog').close();
+          renderAll();
+          showToast('已更新週次名稱');
+        });
+
+        // 刪除目前週次
+        $('deleteWeekBtn').addEventListener('click', () => {
+          const week = getCurrentWeek();
+          if (!week) return;
+          openConfirm(
+            '刪除檢討週次',
+            `確定要刪除「${week.name}」及該週的 ${(week.feedbacks || []).length} 則回饋嗎？此動作無法復原。`,
+            () => {
+              db.weeks = db.weeks.filter((w) => w.id !== week.id);
+              db.currentWeekId = db.weeks[0]?.id || null;
+              persistAndNotify('deleteWeek');
+              renderAll();
+              showToast('已刪除該週次');
+            }
+          );
+        });
+
+        // 參與人員勾選連動
+        $('participantList').addEventListener('change', (e) => {
+          const checkbox = e.target.closest('input[data-participant-id]');
+          if (!checkbox) return;
+          const week = getCurrentWeek();
+          if (!week) return;
+          const id = checkbox.dataset.participantId;
+          const set = new Set(week.participantIds || []);
+          if (checkbox.checked) {
+            set.add(id);
+          } else {
+            set.delete(id);
+          }
+          week.participantIds = [...set];
+          persistAndNotify('participants');
+          renderAll();
+        });
+
+        // 手動新增成員
+        $('addMemberBtn').addEventListener('click', () => {
+          const input = $('manualMemberInput');
+          if (!input.value.trim()) {
+            input.focus();
+            return;
+          }
+          addManualMember(input.value);
+          input.value = '';
+        });
+
+        $('manualMemberInput').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            $('addMemberBtn').click();
+          }
+        });
+
+        $('syncRosterBtn').addEventListener('click', () => {
+          syncGoogleRoster();
+        });
+
+        $('loadSampleRosterBtn').addEventListener('click', () => {
+          applyRosterNames(SAMPLE_NAMES, '已載入範例服事名單');
+          $('rosterSyncStatus').textContent = `已載入 ${SAMPLE_NAMES.length} 位範例服事人員`;
+        });
+
+        // 團員表單送出
+        $('feedbackText').addEventListener('input', (e) => {
+          $('charCount').textContent = `${e.target.value.length} / 2000`;
+        });
+
+        $('feedbackForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const week = getCurrentWeek();
+          const ps = getParticipants(week);
+          const authorId = $('authorSelect').value;
+          const member = ps.find((m) => m.id === authorId);
+          const kindInput = document.querySelector('input[name="kind"]:checked');
+          const kind = kindInput?.value === '檢討' ? '檢討' : '讚美';
+          const content = $('feedbackText').value.trim();
+
+          if (!week) {
+            showToast('目前沒有可填寫的週次');
+            return;
+          }
+          if (!member) {
+            showToast('請先選擇你的姓名');
+            return;
+          }
+          if (!content) {
+            showToast('請輸入回饋內容');
+            return;
+          }
+
+          week.feedbacks = week.feedbacks || [];
+          week.feedbacks.push({
+            id: uid(),
+            authorId: member.id,
+            author: member.name,
+            kind,
+            content,
+            createdAt: new Date().toISOString()
+          });
+
+          persistAndNotify('newFeedback');
+          $('feedbackText').value = '';
+          $('charCount').textContent = '0 / 2000';
+          $('formNotice').textContent = `已為「${member.name}」送出${kind}回饋，並同步至本週紀錄。`;
+          $('formNotice').classList.add('show');
+          renderAll();
+          $('authorSelect').value = member.id;
+          showToast('回饋已成功送出並保存');
+        });
+
+        // 團員與主持人篩選/搜尋
+        document.querySelectorAll('[data-member-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-member-filter]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            memberFilter = btn.dataset.memberFilter;
+            renderMemberSection();
+          });
+        });
+
+        $('memberSearchInput').addEventListener('input', (e) => {
+          memberQuery = e.target.value;
+          renderMemberSection();
+        });
+
+        document.querySelectorAll('[data-host-filter]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('[data-host-filter]').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            hostFilter = btn.dataset.hostFilter;
+            renderHostSection();
+          });
+        });
+
+        $('hostSearchInput').addEventListener('input', (e) => {
+          hostQuery = e.target.value;
+          renderHostSection();
+        });
+
+        // 歷史週次操作
+        $('historyList').addEventListener('click', (e) => {
+          const selectBtn = e.target.closest('[data-select-week]');
+          if (selectBtn) {
+            setCurrentWeek(selectBtn.dataset.selectWeek);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            showToast('已切換檢討週次');
+            return;
+          }
+          const dlBtn = e.target.closest('[data-download-week]');
+          if (dlBtn) {
+            const target = db.weeks.find((w) => w.id === dlBtn.dataset.downloadWeek);
+            exportWeekCSV(target);
+          }
+        });
+
+        // 匯出 / 匯入 / 重設
+        $('exportCsvBtn').addEventListener('click', () => exportWeekCSV(getCurrentWeek()));
+        $('exportJsonBtn').addEventListener('click', exportFullJSON);
+        $('importJsonTriggerBtn').addEventListener('click', () => $('importJsonInput').click());
+        $('importJsonInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) importFullJSON(file);
+          e.target.value = '';
+        });
+
+        $('resetDemoBtn').addEventListener('click', () => {
+          openConfirm(
+            '重設為初始示範資料',
+            '這會以初始示範資料覆蓋目前的週次、名單與回饋紀錄，建議先匯出 JSON 備份。確定要重設嗎？',
+            () => {
+              db = createSeedData();
+              persistAndNotify('resetDemo');
+              renderAll();
+              showToast('已重設為初始示範資料');
+            }
+          );
+        });
+
+        // 確認視窗綁定
+        $('closeConfirmDialogBtn').addEventListener('click', () => $('confirmDialog').close());
+        $('cancelConfirmBtn').addEventListener('click', () => {
+          pendingConfirmAction = null;
+          $('confirmDialog').close();
+        });
+        $('acceptConfirmBtn').addEventListener('click', () => {
+          const action = pendingConfirmAction;
+          pendingConfirmAction = null;
+          $('confirmDialog').close();
+          if (typeof action === 'function') action();
+        });
+
+        // 跨分頁即時同步監聽
+        if (channel) {
+          channel.addEventListener('message', (event) => {
+            if (!event?.data) return;
+            db = loadDB();
+            renderAll();
+            updateSyncBadge('已收到其他分頁更新');
+          });
+        }
+
+        window.addEventListener('storage', (event) => {
+          if (event.key === STORAGE_KEY) {
+            db = loadDB();
+            renderAll();
+            updateSyncBadge('本機儲存已更新');
+          }
+        });
+
+        emitter.addEventListener('db:sync', () => {
+          renderWeekHeader();
+          renderMemberSection();
+          renderHostSection();
+        });
+      }
+
+      // 初始化啟動
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        renderAll();
+        updateSyncBadge('即時同步已就緒');
+      });
+    })();
+  </script>
+</body>
+</html>
