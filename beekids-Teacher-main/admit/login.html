@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>後台登入｜Bee Kids</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main class="wrap" style="max-width:440px">
+  <h1>Bee Kids 後台</h1>
+
+  <section class="box" id="stepLogin">
+    <label for="email">Email</label>
+    <input id="email" type="email" autocomplete="username">
+    <label for="password">密碼</label>
+    <input id="password" type="password" autocomplete="current-password">
+    <p class="row" style="margin-top:1rem"><button class="main" id="btnLogin">登入</button></p>
+  </section>
+
+  <section class="box" id="stepEnroll" hidden>
+    <h2 style="margin-top:0">設定兩步驟驗證</h2>
+    <p>同工帳號必須先設定驗證。請用 Google Authenticator、Microsoft Authenticator 或密碼管理工具掃描下方圖形。</p>
+    <img class="qr" id="qr" alt="兩步驟驗證 QR code">
+    <p class="muted">無法掃描時，手動輸入這組金鑰：<br><code id="secret"></code></p>
+    <label for="enrollCode">輸入 App 顯示的 6 位數字</label>
+    <input id="enrollCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <p class="row" style="margin-top:1rem"><button class="main" id="btnEnroll">完成設定</button></p>
+  </section>
+
+  <section class="box" id="stepCode" hidden>
+    <h2 style="margin-top:0">輸入驗證碼</h2>
+    <label for="code">驗證 App 上的 6 位數字</label>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6">
+    <p class="row" style="margin-top:1rem"><button class="main" id="btnCode">確認</button></p>
+  </section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+  <p class="muted">沒有帳號請聯絡同工，網站不開放自行註冊。</p>
+</main>
+
+<script type="module">
+import { sb } from './client.js';
+const $ = id => document.getElementById(id);
+const msg = (t, cls = '') => { $('msg').textContent = t; $('msg').className = 'msg ' + cls; };
+const show = id => ['stepLogin','stepEnroll','stepCode'].forEach(s => $(s).hidden = s !== id);
+let factorId = null;
+
+async function next() {
+  const { data: { user } } = await sb.auth.getUser();
+  if (!user) { show('stepLogin'); return; }
+  const { data: prof } = await sb.from('profiles').select('role,active').eq('id', user.id).maybeSingle();
+  if (!prof || !prof.active) {
+    await sb.auth.signOut(); show('stepLogin');
+    msg('這個帳號尚未開通或已停用，請聯絡同工。', 'err'); return;
+  }
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  const { data: f } = await sb.auth.mfa.listFactors();
+  const verified = (f.totp || []).find(x => x.status === 'verified');
+  if (verified) {
+    if (aal.currentLevel === 'aal2') { location.href = 'index.html'; return; }
+    factorId = verified.id; show('stepCode'); $('code').focus(); return;
+  }
+  if (prof.role === 'staff') { await startEnroll(f); return; }
+  location.href = 'index.html';          // 老師：未設定驗證時仍可進入（建議也設定）
+}
+
+async function startEnroll(f) {
+  for (const x of (f.all || [])) if (x.factor_type === 'totp' && x.status === 'unverified')
+    await sb.auth.mfa.unenroll({ factorId: x.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'BeeKids ' + Date.now() });
+  if (error) { msg('無法建立驗證：' + error.message, 'err'); return; }
+  factorId = data.id;
+  $('qr').src = data.totp.qr_code;
+  $('secret').textContent = data.totp.secret;
+  show('stepEnroll'); msg('');
+}
+
+async function verify(codeInput) {
+  const code = codeInput.value.trim();
+  if (!/^\d{6}$/.test(code)) { msg('請輸入 6 位數字。', 'err'); return; }
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code });
+  if (error) { msg('驗證碼不正確，請再試一次。', 'err'); codeInput.value = ''; return; }
+  location.href = 'index.html';
+}
+
+$('btnLogin').onclick = async () => {
+  msg('登入中…'); $('btnLogin').disabled = true;
+  const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
+  $('btnLogin').disabled = false;
+  if (error) { msg('Email 或密碼不正確。', 'err'); return; }
+  $('password').value = ''; msg('');
+  await next();
+};
+$('btnEnroll').onclick = () => verify($('enrollCode'));
+$('btnCode').onclick = () => verify($('code'));
+const ENTER = { email: 'btnLogin', password: 'btnLogin', enrollCode: 'btnEnroll', code: 'btnCode' };
+for (const [id, btn] of Object.entries(ENTER))
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') $(btn).click(); });
+
+next();
+</script>
+</body>
+</html>

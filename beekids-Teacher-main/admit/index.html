@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>後台｜Bee Kids</title>
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<main class="wrap" id="app" hidden>
+  <div class="top">
+    <div><h1 style="margin:0">Bee Kids 後台</h1><span class="muted" id="who"></span></div>
+    <button id="btnOut">登出</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabStu" aria-selected="true">學生</button>
+    <button role="tab" id="tabVol" aria-selected="false">義工</button>
+  </div>
+
+  <section id="paneStu">
+    <div class="row">
+      <label for="grade" style="margin:0">年級</label>
+      <select id="grade" style="width:auto">
+        <option value="">請選擇</option>
+        <option>幼幼</option><option>幼小</option><option>幼中</option><option>幼大</option>
+        <option>一年級</option><option>二年級</option><option>三年級</option>
+        <option>四年級</option><option>五年級</option><option>六年級</option><option>低出席</option>
+      </select>
+    </div>
+    <div class="box scroll" style="margin-top:1rem">
+      <table><thead><tr><th>編號</th><th>姓名</th><th>出席數</th><th>出席率</th><th></th></tr></thead>
+      <tbody id="stuRows"></tbody></table>
+      <p class="muted" id="stuEmpty">請選擇年級。</p>
+    </div>
+    <div class="row" style="margin-top:.8rem">
+      <button id="stuPrev">上一頁</button><span id="stuPage" class="muted"></span><button id="stuNext">下一頁</button>
+    </div>
+    <div class="box" id="detail" hidden style="margin-top:1rem">
+      <h2 style="margin-top:0" id="detailTitle"></h2>
+      <div id="detailRows"></div>
+    </div>
+  </section>
+
+  <section id="paneVol" hidden>
+    <div class="box scroll">
+      <table><thead><tr><th>姓名</th><th>部門</th><th>服事狀態</th><th>生日</th></tr></thead>
+      <tbody id="volRows"></tbody></table>
+    </div>
+    <div class="row" style="margin-top:.8rem">
+      <button id="volPrev">上一頁</button><span id="volPage" class="muted"></span><button id="volNext">下一頁</button>
+    </div>
+  </section>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+</main>
+
+<script type="module">
+import { sb } from './client.js';
+const $ = id => document.getElementById(id);
+const msg = (t, cls = 'err') => { $('msg').textContent = t; $('msg').className = 'msg ' + cls; };
+const cell = (tr, text) => { const td = document.createElement('td'); td.textContent = text ?? ''; tr.appendChild(td); return td; };
+const PAGE = 30;
+let stuPage = 1, volPage = 1, selected = null;
+
+async function guard() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return false;
+  const { data: prof } = await sb.from('profiles').select('display_name,role,active').eq('id', session.user.id).maybeSingle();
+  if (!prof || !prof.active) { await sb.auth.signOut(); return false; }
+  const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+  if (prof.role === 'staff' && aal.currentLevel !== 'aal2') return false;
+  $('who').textContent = prof.display_name + '（' + (prof.role === 'staff' ? '同工' : '老師') + '）';
+  return true;
+}
+
+async function loadStudents() {
+  $('detail').hidden = true;
+  const grade = $('grade').value, body = $('stuRows');
+  body.replaceChildren();
+  if (!grade) { $('stuEmpty').textContent = '請選擇年級。'; $('stuEmpty').hidden = false; return; }
+  const { data, error } = await sb.rpc('list_students', { p_grade: grade, p_page: stuPage });
+  if (error) { msg(error.message); return; }
+  msg('');
+  $('stuEmpty').hidden = data.length > 0; $('stuEmpty').textContent = '這一頁沒有學生。';
+  for (const s of data) {
+    const tr = document.createElement('tr');
+    cell(tr, s.student_no); cell(tr, s.name); cell(tr, s.attended);
+    cell(tr, s.rate == null ? '—' : s.rate + '%');
+    const td = document.createElement('td'), b = document.createElement('button');
+    b.textContent = '出席紀錄'; b.onclick = () => showDetail(s); td.appendChild(b); tr.appendChild(td);
+    body.appendChild(tr);
+  }
+  $('stuPage').textContent = '第 ' + stuPage + ' 頁';
+  $('stuPrev').disabled = stuPage <= 1; $('stuNext').disabled = data.length < PAGE;
+}
+
+async function showDetail(s) {
+  const { data, error } = await sb.rpc('student_attendance', { p_student: s.id });
+  if (error) { msg(error.message); return; }
+  msg('');
+  $('detailTitle').textContent = s.name + '（最近 ' + data.length + ' 週）';
+  const box = $('detailRows'); box.replaceChildren();
+  if (!data.length) box.textContent = '尚無出席紀錄。';
+  for (const r of data) {
+    const p = document.createElement('div');
+    p.textContent = r.service_date + '　' + (r.present ? '出席' : '未出席'); box.appendChild(p);
+  }
+  $('detail').hidden = false;
+}
+
+async function loadVolunteers() {
+  const { data, error } = await sb.rpc('list_volunteers', { p_page: volPage });
+  if (error) { msg(error.message); return; }
+  msg('');
+  const body = $('volRows'); body.replaceChildren();
+  for (const v of data) {
+    const tr = document.createElement('tr');
+    cell(tr, v.name); cell(tr, v.department); cell(tr, v.status);
+    cell(tr, v.birth_month ? v.birth_month + '/' + v.birth_day : '');
+    body.appendChild(tr);
+  }
+  $('volPage').textContent = '第 ' + volPage + ' 頁';
+  $('volPrev').disabled = volPage <= 1; $('volNext').disabled = data.length < PAGE;
+}
+
+function tab(which) {
+  $('paneStu').hidden = which !== 'stu'; $('paneVol').hidden = which !== 'vol';
+  $('tabStu').setAttribute('aria-selected', which === 'stu'); $('tabVol').setAttribute('aria-selected', which === 'vol');
+  msg('');
+  if (which === 'vol') loadVolunteers();
+}
+
+$('tabStu').onclick = () => tab('stu'); $('tabVol').onclick = () => tab('vol');
+$('grade').onchange = () => { stuPage = 1; loadStudents(); };
+$('stuPrev').onclick = () => { stuPage--; loadStudents(); }; $('stuNext').onclick = () => { stuPage++; loadStudents(); };
+$('volPrev').onclick = () => { volPage--; loadVolunteers(); }; $('volNext').onclick = () => { volPage++; loadVolunteers(); };
+$('btnOut').onclick = async () => { await sb.auth.signOut(); location.href = 'login.html'; };
+
+if (await guard()) { $('app').hidden = false; $('stuPrev').disabled = $('stuNext').disabled = true; }
+else location.replace('login.html');
+</script>
+</body>
+</html>
