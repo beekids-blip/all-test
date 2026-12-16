@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#1E4D3B">
   <title>BK｜回饋與檢討</title>
-  <link rel="icon" type="image/png" href="純LOGO_透明.png">
+  <link rel="icon" type="image/純LOGO_透明.png" href="純LOGO_透明.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
@@ -190,7 +190,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; display: flex;
   <header class="topbar">
     <div class="topbar-inner">
       <button type="button" class="brand" id="brandHomeBtn" title="回到目前週次">
-        <img class="brand-mark" src="純LOGO_透明.png" alt="Bee Kids Logo">
+        <img class="brand-mark" src="image/純LOGO_透明.png" alt="Bee Kids Logo">
         <span>
           Bee Kids
           <small>TEAM REFLECTION</small>
@@ -506,7 +506,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; display: flex;
       const CACHE_KEY = 'beekids-team-review-cloud-cache-v2';
       const MODE_KEY = 'beekids-active-mode';
       const CHANNEL_NAME = 'beekids-reflection-sync-v2';
-      const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR3P6p5UnGEkOSwMfRDNtmxhiTmpQigTBUe-CEWVKWLJNXDntJLeEE2XA3xpdi-iX_tMZsrdCT0RtAM/pub?gid=499184396&single=true&output=csv';
+      const ROSTER_SHEET_URL = 'https://docs.google.com/spreadsheets/d/1WvCLjVa3CiS7BvIvRuQgxz-j9K5YnzwU0_mOMvon4hM/gviz/tq?tqx=out:csv&gid=1051434966';
 
       // 廣播頻道與自訂事件，確保同一分頁或跨分頁狀態即時雙向同步
       const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -820,11 +820,12 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; display: flex;
           } else if (ch === ',') {
             row.push(cell);
             cell = '';
-          } else if (ch === ' ') {
-            row.push(cell.replace(/$/, ''));
-            rows.push(row);
+          } else if (ch === '\r' || ch === '\n') {
+            row.push(cell);
+            if (row.some((value) => String(value).trim() !== '')) rows.push(row);
             row = [];
             cell = '';
+            if (ch === '\r' && text[i + 1] === '\n') i++;
           } else {
             cell += ch;
           }
@@ -893,21 +894,25 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; display: flex;
         if (rows.length < 2) {
           throw new Error('CSV 內容不足，找不到資料列。');
         }
-        const headers = rows[0].map((h) => String(h).trim());
+        const headers = rows[0].map((h) => String(h).replace(/^\uFEFF/, '').trim());
         const nameIdx = headers.findIndex((h) => /(姓名|名字|人員|成員|同工|服事者)/.test(h));
         const categoryIdx = headers.findIndex((h) => /(部門|分類|組別)/.test(h));
-        const statusIdx = headers.findIndex((h) => /(服事狀態|服事情況|狀態|服事情形)/.test(h));
+        const statusIdx = headers.findIndex((h) => /(參與與否|服事狀態|服事情況|狀態|服事情形)/.test(h));
 
         if (nameIdx < 0 || categoryIdx < 0 || statusIdx < 0) {
           throw new Error(`找不到姓名、部門或狀態欄位（目前欄位：${headers.join('、')}）`);
         }
 
+        const isParticipationColumn = /參與與否/.test(headers[statusIdx]);
         const entries = [];
         rows.slice(1).forEach((r) => {
           const name = String(r[nameIdx] || '').trim();
           const category = String(r[categoryIdx] || '').trim() || '未分類';
-          const status = String(r[statusIdx] || '').trim();
-          if (name && category !== '信息' && status === '') {
+          const status = String(r[statusIdx] || '').trim().toLowerCase();
+          const isActive = isParticipationColumn
+            ? /^(true|1|是|有|參與|yes|y)$/.test(status)
+            : status === '';
+          if (name && category !== '信息' && isActive) {
             entries.push({ name, category });
           }
         });
@@ -926,7 +931,7 @@ footer { max-width: 1120px; margin: 0 auto; padding: 0 22px 40px; display: flex;
         button.disabled = true;
         statusEl.textContent = '正在同步 Google 試算表服事名單…';
         try {
-          const res = await fetch(CSV_URL, { cache: 'no-store' });
+          const res = await fetch(ROSTER_SHEET_URL, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const csvText = await res.text();
           await importRosterFromCSV(csvText);
