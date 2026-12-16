@@ -407,7 +407,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         <div class="welcome-star">✳</div>
         <div>
           <div class="text-xs font-bold text-[#2E6B52]">目前檢討週次</div>
-          <div id="headerWeekLabel" class="text-sm font-black text-[#1E4D3B]">載入中…</div>
+          <div id="headerWeekLabel" class="text-sm font-black text-[#1E4D3B]">雲端同步中…</div>
         </div>
       </div>
     </section>
@@ -627,7 +627,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
 
   <footer>
     <span>Bee Kids｜團隊回饋與檢討工具</span>
-    <span>以彼此成全為目標 · 跨分頁即時連動已啟用</span>
+    <span id="syncStatusText">雲端資料庫同步中</span>
   </footer>
 
   <!-- 新增額外檢討 Dialog -->
@@ -685,12 +685,11 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
     (() => {
       'use strict';
 
-      const STORAGE_KEY = 'beekids-team-review-v2';
+      const CLOUD_API_URL = 'https://script.google.com/macros/s/AKfycbzESRYxU4qPh2-nG1a7ZgMeBoWEs1i5l8B2kw2gI3s_bW2xNjxEWcCfY_AoM_sini5M0w/exec';
+      const CACHE_KEY = 'beekids-team-review-cloud-cache-v2';
       const MODE_KEY = 'beekids-active-mode';
       const CHANNEL_NAME = 'beekids-reflection-sync-v2';
       const CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vR3P6p5UnGEkOSwMfRDNtmxhiTmpQigTBUe-CEWVKWLJNXDntJLeEE2XA3xpdi-iX_tMZsrdCT0RtAM/pub?gid=499184396&single=true&output=csv';
-
-      const SAMPLE_NAMES = ['林牧羊', '陳恩典', '黃喜樂', '張平安', '周信心', '許愛心'];
 
       // 廣播頻道與自訂事件，確保同一分頁或跨分頁狀態即時雙向同步
       const channel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
@@ -759,52 +758,6 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         return `${y} 年 ${m} 月 ${d} 日｜本週檢討`;
       }
 
-      function createSeedData() {
-        const m1 = { id: uid(), name: '林牧羊', category: '一般', active: true };
-        const m2 = { id: uid(), name: '陳恩典', category: '一般', active: true };
-        const m3 = { id: uid(), name: '黃喜樂', category: '一般', active: true };
-        const m4 = { id: uid(), name: '張平安', category: '一般', active: true };
-        const m5 = { id: uid(), name: '周信心', category: '一般', active: true };
-
-        const sunDate = nextSundayISO();
-        const weekId = uid();
-        const baseTime = Date.now() - 3600 * 1000 * 2;
-
-        return {
-          members: [m1, m2, m3, m4, m5],
-          weeks: [
-            {
-              id: weekId,
-              name: sundayTitle(sunDate),
-              date: sunDate,
-              type: 'weekly',
-              visibility: 'visible',
-              participantIds: [m1.id, m2.id, m3.id, m4.id, m5.id],
-              createdAt: new Date(baseTime).toISOString(),
-              feedbacks: [
-                {
-                  id: uid(),
-                  authorId: m1.id,
-                  author: m1.name,
-                  kind: '讚美',
-                  content: '感謝恩典與喜樂提早到場布置教室，讓小朋友一進來就感受到溫暖與安全感。',
-                  createdAt: new Date(baseTime + 600000).toISOString()
-                },
-                {
-                  id: uid(),
-                  authorId: m2.id,
-                  author: m2.name,
-                  kind: '檢討',
-                  content: '帶動唱與故事時間的銜接可以再多留 3 分鐘緩衝，避免最後收尾太趕。',
-                  createdAt: new Date(baseTime + 1200000).toISOString()
-                }
-              ]
-            }
-          ],
-          currentWeekId: weekId
-        };
-      }
-
       function normalizeDB(raw) {
         const fallback = { members: [], weeks: [], currentWeekId: null };
         if (!raw || typeof raw !== 'object') return fallback;
@@ -827,7 +780,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
                 const isPub = w.visibility === 'visible' || w.phase === 'discussion' || w.phase === 'published';
                 const pIds = Array.isArray(w.participantIds)
                   ? w.participantIds
-                      .map((pid) => members.find((m) => m.id === pid || m.name === pid)?.id)
+                      .map((pid) => members.find((m) => m.id === pid || m.name === pid)?.id || pid)
                       .filter(Boolean)
                   : members.filter((m) => m.active).map((m) => m.id);
 
@@ -838,6 +791,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
                         id: f.id || uid(),
                         authorId: f.authorId || matchedMember?.id || '',
                         author: f.author || matchedMember?.name || '未具名同工',
+                        category: f.category || matchedMember?.category || '',
                         kind: f.kind === '檢討' ? '檢討' : '讚美',
                         content: String(f.content || '').trim(),
                         createdAt: f.createdAt || new Date().toISOString()
@@ -866,31 +820,35 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         return { members, weeks, currentWeekId };
       }
 
-      function loadDB() {
+      function saveLocalCache() {
         try {
-          const rawStr = localStorage.getItem(STORAGE_KEY);
-          if (!rawStr) {
-            const seeded = createSeedData();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(seeded));
-            return seeded;
-          }
-          return normalizeDB(JSON.parse(rawStr));
+          localStorage.setItem(CACHE_KEY, JSON.stringify(db));
         } catch (err) {
-          console.error('讀取本機資料失敗，使用安全預設值：', err);
-          return createSeedData();
+          console.error('寫入本機快取失敗：', err);
+          showToast('儲存空間受限，請留意匯出 JSON 備份');
         }
       }
 
-      let db = loadDB();
-
-      function persistAndNotify(reason = 'update') {
+      function loadLocalCache() {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+          const rawStr = localStorage.getItem(CACHE_KEY);
+          if (!rawStr) return { members: [], weeks: [], currentWeekId: null };
+          return normalizeDB(JSON.parse(rawStr));
         } catch (err) {
-          console.error('寫入 localStorage 失敗：', err);
-          showToast('儲存空間受限，請留意匯出 JSON 備份');
+          console.error('讀取本機快取失敗：', err);
+          return { members: [], weeks: [], currentWeekId: null };
         }
+      }
 
+      let db = loadLocalCache();
+
+      function updateSyncBadge(text) {
+        const el = $('syncStatusText');
+        if (el) el.textContent = text;
+      }
+
+      function notifyLocalTabs(reason = 'update') {
+        saveLocalCache();
         const payload = { reason, updatedAt: Date.now(), source: uid() };
         if (channel) {
           try {
@@ -900,12 +858,55 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           }
         }
         emitter.dispatchEvent(new CustomEvent('db:sync', { detail: payload }));
-        updateSyncBadge('剛剛已同步');
       }
 
-      function updateSyncBadge(text) {
-        const el = $('syncStatusText');
-        if (el) el.textContent = text;
+      async function postCloudAction(payload) {
+        saveLocalCache();
+        try {
+          const res = await fetch(CLOUD_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const json = await res.json();
+          if (!json.ok) {
+            throw new Error(json.error || '雲端寫入失敗');
+          }
+          notifyLocalTabs(payload.action || 'cloudSync');
+          updateSyncBadge('已同步至雲端試算表');
+          return json;
+        } catch (err) {
+          console.error('雲端寫入失敗：', err);
+          notifyLocalTabs('localFallback');
+          updateSyncBadge('雲端連線失敗，已暫存本機');
+          showToast(`雲端儲存失敗：${err.message}`);
+          return { ok: false, error: err.message };
+        }
+      }
+
+      async function reloadFromCloud(showNotice = false) {
+        if (showNotice) showToast('正在從雲端重新載入資料…');
+        updateSyncBadge('正在載入雲端歷史資料…');
+        try {
+          const res = await fetch(`${CLOUD_API_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          const json = await res.json();
+          if (!json.ok || !json.data) {
+            throw new Error(json.error || '讀取雲端資料格式錯誤');
+          }
+          const prevWeekId = db.currentWeekId;
+          db = normalizeDB(json.data);
+          if (prevWeekId && db.weeks.some((w) => w.id === prevWeekId)) {
+            db.currentWeekId = prevWeekId;
+          }
+          saveLocalCache();
+          renderAll();
+          updateSyncBadge('已載入雲端最新資料');
+        } catch (err) {
+          console.error('從雲端載入失敗：', err);
+          renderAll();
+          updateSyncBadge('雲端載入失敗，顯示本機快取');
+          showToast('無法連線雲端資料庫，先顯示本機快取');
+        }
       }
 
       function getCurrentWeek() {
@@ -945,8 +946,9 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
       }
 
       // 週次管理
-      function addWeek(name, dateStr, type = 'extra') {
+      async function addWeek(name, dateStr, type = 'extra') {
         const activeIds = db.members.filter((m) => m.active).map((m) => m.id);
+        const nowIso = new Date().toISOString();
         const newWeek = {
           id: uid(),
           name: name.trim(),
@@ -954,28 +956,28 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           type,
           visibility: 'hidden',
           participantIds: activeIds,
-          createdAt: new Date().toISOString(),
+          createdAt: nowIso,
           feedbacks: []
         };
         db.weeks.unshift(newWeek);
         db.currentWeekId = newWeek.id;
-        persistAndNotify('addWeek');
         renderAll();
+        await postCloudAction({ action: 'upsertWeek', week: newWeek });
       }
 
       function setCurrentWeek(weekId) {
         if (!db.weeks.some((w) => w.id === weekId)) return;
         db.currentWeekId = weekId;
-        persistAndNotify('selectWeek');
+        notifyLocalTabs('selectWeek');
         renderAll();
       }
 
-      function setWeekVisibility(visibility) {
+      async function setWeekVisibility(visibility) {
         const week = getCurrentWeek();
         if (!week) return;
         week.visibility = visibility === 'visible' ? 'visible' : 'hidden';
-        persistAndNotify('visibility');
         renderAll();
+        await postCloudAction({ action: 'upsertWeek', week });
         showToast(week.visibility === 'visible' ? '已公開本週回饋（團員頁即時顯示）' : '已隱藏本週回饋（團員頁即時隱藏）');
       }
 
@@ -1001,8 +1003,10 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           } else if (ch === ',') {
             row.push(cell);
             cell = '';
-          } else if (ch === '\n') {
-            row.push(cell.replace(/\r$/, ''));
+          } else if (ch === '
+') {
+            row.push(cell.replace(/
+$/, ''));
             rows.push(row);
             row = [];
             cell = '';
@@ -1011,7 +1015,8 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           }
         }
         if (cell.length || row.length) {
-          row.push(cell.replace(/\r$/, ''));
+          row.push(cell.replace(/
+$/, ''));
           rows.push(row);
         }
         return rows.filter((r) => r.some((v) => String(v).trim() !== ''));
@@ -1021,7 +1026,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         return String(name || '').replace(/[\s　]+/g, '').toLowerCase();
       }
 
-      function applyRosterNames(entries, sourceLabel) {
+      async function applyRosterNames(entries, sourceLabel) {
         const seen = new Set();
         const cleaned = entries
           .map((entry) => ({
@@ -1060,13 +1065,16 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           curWeek.participantIds = [...set];
         }
 
-        persistAndNotify('rosterSync');
         renderAll();
+        await postCloudAction({ action: 'saveMembers', members: db.members });
+        if (curWeek) {
+          await postCloudAction({ action: 'upsertWeek', week: curWeek });
+        }
         showToast(`${sourceLabel}：已更新 ${syncedActive.length} 位服事人員`);
         return syncedActive.length;
       }
 
-      function importRosterFromCSV(csvText) {
+      async function importRosterFromCSV(csvText) {
         const rows = parseCSV(csvText);
         if (rows.length < 2) {
           throw new Error('CSV 內容不足，找不到資料列。');
@@ -1094,7 +1102,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           throw new Error('目前沒有符合「狀態為空白」且非信息部門的成員。');
         }
 
-        const syncedCount = applyRosterNames(entries, 'Google 試算表同步完成');
+        const syncedCount = await applyRosterNames(entries, 'Google 試算表同步完成');
         $('rosterSyncStatus').textContent = `已同步 ${syncedCount} 位服事人員（依部門分類）`;
       }
 
@@ -1107,17 +1115,17 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           const res = await fetch(CSV_URL, { cache: 'no-store' });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const csvText = await res.text();
-          importRosterFromCSV(csvText);
+          await importRosterFromCSV(csvText);
         } catch (err) {
           console.warn('Google CSV 同步失敗：', err);
-          statusEl.textContent = '無法連線 Google 試算表，可使用「載入範例名單」或手動新增成員。';
+          statusEl.textContent = '無法連線 Google 試算表，可手動新增成員。';
           showToast('試算表連線失敗，已保留目前名單並提供手動備援');
         } finally {
           button.disabled = false;
         }
       }
 
-      function addManualMember(name) {
+      async function addManualMember(name) {
         const trimmed = String(name || '').trim();
         if (!trimmed) return;
         const existing = db.members.find((m) => normName(m.name) === normName(trimmed));
@@ -1138,8 +1146,11 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           week.participantIds = [...ids];
         }
 
-        persistAndNotify('addMember');
         renderAll();
+        await postCloudAction({ action: 'saveMembers', members: db.members });
+        if (week) {
+          await postCloudAction({ action: 'upsertWeek', week });
+        }
         showToast(`已加入成員「${trimmed}」並勾選本週參與`);
       }
 
@@ -1159,15 +1170,16 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           ...sorted.map((f) => [week.name, week.date, f.author, f.kind, f.content, f.createdAt])
         ];
 
-        const csvContent = '\ufeff' + lines
+        const csvContent = '﻿' + lines
           .map((row) => row.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','))
-          .join('\r\n');
+          .join('
+');
 
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `BeeKids_回饋_${week.date}_${week.name.replace(/[\\/:*?"<>|]/g, '_')}.csv`;
+        a.download = `BeeKids_回饋_${week.date}_${week.name.replace(/[\/:*?"<>|]/g, '_')}.csv`;
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1196,7 +1208,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
       function importFullJSON(file) {
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const parsed = JSON.parse(String(reader.result || '{}'));
             const candidate = parsed.data && typeof parsed.data === 'object' ? parsed.data : parsed;
@@ -1205,9 +1217,9 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
               throw new Error('備份檔內沒有有效的週次或成員資料');
             }
             db = normalized;
-            persistAndNotify('importJSON');
             renderAll();
-            showToast('已成功還原 JSON 備份資料');
+            await postCloudAction({ action: 'importFull', data: db });
+            showToast('已成功還原 JSON 備份並同步至雲端');
           } catch (err) {
             console.error('匯入 JSON 失敗：', err);
             showToast(`匯入失敗：${err.message}`);
@@ -1441,13 +1453,12 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           $('hostEmptyState').style.display = 'none';
           $('hostResponseList').innerHTML = buildResponseCardsHTML(filteredHost);
         }
-
       }
 
       function renderHistorySection() {
         const week = getCurrentWeek();
         if (!db.weeks.length) {
-          $('historyList').innerHTML = '<div class="text-xs text-[#7B8B82]">尚無歷史週次，點擊上方「新增本週檢討」開始使用。</div>';
+          $('historyList').innerHTML = '<div class="text-xs text-[#7B8B82]">尚無歷史週次，點擊「設定」頁的「新增本週檢討」開始使用。</div>';
         } else {
           $('historyList').innerHTML = db.weeks
             .map((w) => {
@@ -1512,7 +1523,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           if (e.target.value) setCurrentWeek(e.target.value);
         });
 
-        $('newWeeklyBtn').addEventListener('click', () => {
+        $('newWeeklyBtn').addEventListener('click', async () => {
           const sun = nextSundayISO();
           const existed = db.weeks.find((w) => w.date === sun && w.type === 'weekly');
           if (existed) {
@@ -1520,8 +1531,8 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
             showToast('本週週日檢討已存在，已切換至該週');
             return;
           }
-          addWeek(sundayTitle(sun), sun, 'weekly');
-          showToast('已建立本週檢討');
+          await addWeek(sundayTitle(sun), sun, 'weekly');
+          showToast('已建立本週檢討並存至雲端');
         });
 
         // 額外檢討 Dialog
@@ -1535,14 +1546,14 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         $('closeExtraDialogBtn').addEventListener('click', () => $('extraWeekDialog').close());
         $('cancelExtraDialogBtn').addEventListener('click', () => $('extraWeekDialog').close());
 
-        $('extraWeekForm').addEventListener('submit', (e) => {
+        $('extraWeekForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const name = $('extraWeekName').value.trim();
           const dateVal = $('extraWeekDate').value;
           if (!name || !dateVal) return;
-          addWeek(name, dateVal, 'extra');
           $('extraWeekDialog').close();
-          showToast(`已新增額外檢討「${name}」`);
+          await addWeek(name, dateVal, 'extra');
+          showToast(`已新增額外檢討「${name}」並存至雲端`);
         });
 
         // 公開狀態切換
@@ -1562,16 +1573,16 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         $('closeRenameDialogBtn').addEventListener('click', () => $('renameWeekDialog').close());
         $('cancelRenameDialogBtn').addEventListener('click', () => $('renameWeekDialog').close());
 
-        $('renameWeekForm').addEventListener('submit', (e) => {
+        $('renameWeekForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const week = getCurrentWeek();
           const nextName = $('renameWeekInput').value.trim();
           if (!week || !nextName) return;
           week.name = nextName;
-          persistAndNotify('renameWeek');
           $('renameWeekDialog').close();
           renderAll();
-          showToast('已更新週次名稱');
+          await postCloudAction({ action: 'upsertWeek', week });
+          showToast('已更新週次名稱並存至雲端');
         });
 
         // 刪除目前週次
@@ -1580,19 +1591,20 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           if (!week) return;
           openConfirm(
             '刪除檢討週次',
-            `確定要刪除「${week.name}」及該週的 ${(week.feedbacks || []).length} 則回饋嗎？此動作無法復原。`,
-            () => {
-              db.weeks = db.weeks.filter((w) => w.id !== week.id);
+            `確定要刪除「${week.name}」及該週的 ${(week.feedbacks || []).length} 則回饋嗎？此動作會同步刪除雲端紀錄且無法復原。`,
+            async () => {
+              const targetId = week.id;
+              db.weeks = db.weeks.filter((w) => w.id !== targetId);
               db.currentWeekId = db.weeks[0]?.id || null;
-              persistAndNotify('deleteWeek');
               renderAll();
-              showToast('已刪除該週次');
+              await postCloudAction({ action: 'deleteWeek', weekId: targetId });
+              showToast('已刪除該週次與雲端紀錄');
             }
           );
         });
 
         // 參與人員勾選連動
-        $('participantList').addEventListener('change', (e) => {
+        $('participantList').addEventListener('change', async (e) => {
           const checkbox = e.target.closest('input[data-participant-id]');
           if (!checkbox) return;
           const week = getCurrentWeek();
@@ -1605,8 +1617,8 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
             set.delete(id);
           }
           week.participantIds = [...set];
-          persistAndNotify('participants');
           renderAll();
+          await postCloudAction({ action: 'upsertWeek', week });
         });
 
         // 手動新增成員
@@ -1636,7 +1648,7 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
           $('charCount').textContent = `${e.target.value.length} / 2000`;
         });
 
-        $('feedbackForm').addEventListener('submit', (e) => {
+        $('feedbackForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const week = getCurrentWeek();
           const ps = getParticipants(week);
@@ -1659,24 +1671,29 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
             return;
           }
 
-          week.feedbacks = week.feedbacks || [];
-          week.feedbacks.push({
+          const newFeedback = {
             id: uid(),
+            weekId: week.id,
+            weekName: week.name,
             authorId: member.id,
             author: member.name,
+            category: member.category || '',
             kind,
             content,
             createdAt: new Date().toISOString()
-          });
+          };
 
-          persistAndNotify('newFeedback');
+          week.feedbacks = week.feedbacks || [];
+          week.feedbacks.push(newFeedback);
           $('feedbackText').value = '';
           $('charCount').textContent = '0 / 2000';
-          $('formNotice').textContent = `已為「${member.name}」送出${kind}回饋，並同步至本週紀錄。`;
+          $('formNotice').textContent = `已為「${member.name}」送出${kind}回饋，並同步至雲端試算表。`;
           $('formNotice').classList.add('show');
           renderAll();
           $('authorSelect').value = member.id;
-          showToast('回饋已成功送出並保存');
+
+          await postCloudAction({ action: 'addFeedback', feedback: newFeedback });
+          showToast('回饋已成功送出並儲存至雲端');
         });
 
         $('categorySelect').addEventListener('change', () => {
@@ -1760,17 +1777,17 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         if (channel) {
           channel.addEventListener('message', (event) => {
             if (!event?.data) return;
-            db = loadDB();
+            db = loadLocalCache();
             renderAll();
             updateSyncBadge('已收到其他分頁更新');
           });
         }
 
         window.addEventListener('storage', (event) => {
-          if (event.key === STORAGE_KEY) {
-            db = loadDB();
+          if (event.key === CACHE_KEY) {
+            db = loadLocalCache();
             renderAll();
-            updateSyncBadge('本機儲存已更新');
+            updateSyncBadge('本機快取已更新');
           }
         });
 
@@ -1782,11 +1799,11 @@ footer {max-width: 1120px; margin: 0 auto; padding: 0 22px 40px;display: flex; j
         });
       }
 
-      // 初始化啟動
+      // 初始化啟動：每次開啟網頁都從雲端重新載入最新與歷史資料
       window.addEventListener('DOMContentLoaded', () => {
         bindEvents();
         renderAll();
-        updateSyncBadge('即時同步已就緒');
+        reloadFromCloud(false);
       });
     })();
   </script>
