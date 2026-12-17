@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#1E4D3B">
+  <title>BK｜回饋與檢討</title>
+  <link rel="icon" type="image/純LOGO_透明.png" href="image/純LOGO_透明.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Noto+Sans+TC:wght@400;500;600;700;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <!-- 頂部導覽與模式切換 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button type="button" class="brand" id="brandHomeBtn" title="回到目前週次">
+        <img class="brand-mark" src="純LOGO_透明.png" alt="Bee Kids Logo">
+        <span>
+          Bee Kids
+          <small>TEAM REFLECTION</small>
+        </span>
+      </button>
+
+      <nav class="mode-switch" aria-label="頁面模式切換">
+        <button type="button" class="mode-btn active" id="tabMember" data-mode="member">
+          <span>團員</span>
+        </button>
+        <button type="button" class="mode-btn" id="tabHost" data-mode="host">
+          <span>設定</span>
+        </button>
+        <button type="button" class="mode-btn" id="tabHistory" data-mode="history">
+          <span>歷史備份</span>
+        </button>
+      </nav>
+
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 歡迎與目前週次狀態 -->
+    <section class="welcome">
+      <div>
+        <div class="kicker" id="roleKicker">MEMBER SPACE</div>
+        <h1 id="pageHeading">回饋與檢討</h1>
+        <p id="pageSubtitle">看見彼此的付出，也一起整理可以成長的地方。</p>
+      </div>
+      <div class="welcome-badge">
+        <div class="welcome-star">✳</div>
+        <div>
+          <div class="text-xs font-bold text-[#2E6B52]">目前檢討週次</div>
+          <div id="headerWeekLabel" class="text-sm font-black text-[#1E4D3B]">雲端同步中…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 團員模式視圖 ==================== -->
+    <div id="memberView">
+      <!-- 填寫回饋表單 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>本週回饋</h2>
+          </div>
+        </div>
+
+        <form id="feedbackForm">
+          <div class="member-select-row">
+            <div class="member-select-field">
+              <label for="categorySelect" class="field-label">部門</label>
+              <select id="categorySelect" class="select-input w-full" required>
+                <option value="">請選擇分類</option>
+              </select>
+            </div>
+            <div class="member-select-field">
+              <label for="authorSelect" class="field-label">姓名</label>
+              <select id="authorSelect" class="select-input w-full" required>
+                <option value="">請選擇姓名</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="field-label">回饋類型</label>
+          <div class="kind-grid">
+            <label class="kind-card praise">
+              <input type="radio" name="kind" value="讚美" checked>
+              <span class="kind-icon">✿</span>
+              <span>
+                <b>讚美</b>
+                <small>看見值得肯定的事與付出</small>
+              </span>
+            </label>
+            <label class="kind-card review">
+              <input type="radio" name="kind" value="檢討">
+              <span class="kind-icon">↗</span>
+              <span>
+                <b>檢討</b>
+                <small>整理流程或下次可調整的地方</small>
+              </span>
+            </label>
+          </div>
+
+          <label for="feedbackText" class="field-label">回饋內容</label>
+          <textarea id="feedbackText" class="textarea-input w-full" rows="4" maxlength="2000" placeholder="例如：今天帶領小朋友分組時，很感謝〇〇主動補位支援；另外器材收整時間可以提早 5 分鐘……" required></textarea>
+          <p id="feedbackRequirementNotice" class="field-help" role="status" aria-live="polite"></p>
+          <div class="form-footer">
+            <span id="charCount" class="text-xs text-[#7B8B82]">0 / 2000</span>
+            <button type="submit" class="btn btn-primary" id="submitFeedbackBtn">送出回饋</button>
+          </div>
+        </form>
+
+        <div id="formNotice" class="notice-box" role="status" aria-live="polite"></div>
+      </section>
+
+      <!-- 團員檢視回饋區 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">TEAM RESPONSES</div>
+            <h2>本週回饋內容</h2>
+          </div>
+          <span id="memberCountBadge" class="badge badge-neutral">隱藏中</span>
+        </div>
+
+        <div id="memberFilterBar" class="filter-bar" style="display:none;">
+          <div class="filter-tabs" role="tablist" aria-label="篩選回饋類型">
+            <button type="button" class="filter-tab active" data-member-filter="all">全部</button>
+            <button type="button" class="filter-tab" data-member-filter="讚美">✿ 讚美</button>
+            <button type="button" class="filter-tab" data-member-filter="檢討">↗ 檢討</button>
+          </div>
+          <input
+            type="search"
+            id="memberSearchInput"
+            class="text-input text-xs py-2 px-3 w-full sm:w-56"
+            placeholder="搜尋姓名或關鍵字…"
+          >
+        </div>
+
+        <div id="memberEmptyState" class="empty-box">
+          <span class="empty-icon">☘</span>
+          <b>回饋內容目前隱藏</b>
+          <p>主持人公開後，所有團員即可在這裡查看與篩選本週回饋。</p>
+        </div>
+        <div id="memberResponseList" class="response-list"></div>
+      </section>
+    </div>
+
+    <!-- ==================== 主持人模式視圖 ==================== -->
+    <div id="hostView" style="display:none;">
+      <div class="host-grid">
+        <!-- 檢討設置與填寫進度 -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>設置</h2>
+            </div>
+            <div class="icon-box">⚙</div>
+          </div>
+
+          <div class="settings-section">
+            <h3 class="settings-section-title">週數設定</h3>
+            <select id="weekSelect" class="select-input settings-week-select" aria-label="切換檢討週次"></select>
+            <div class="settings-week-actions">
+              <button type="button" class="btn btn-honey" id="newWeeklyBtn">＋ 新增本週檢討</button>
+              <button type="button" class="btn btn-light" id="newExtraBtn">＋ 額外檢討</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <label for="visibilitySelect" class="field-label">內容狀態</label>
+            <select id="visibilitySelect" class="select-input w-full">
+              <option value="hidden">隱藏內容</option>
+              <option value="visible">顯示內容</option>
+            </select>
+          </div>
+
+          <div class="settings-section">
+            <h3 class="settings-section-title">填寫進度與狀態</h3>
+            <div class="progress-wrap">
+              <div class="progress-meta">
+                <span>填寫進度</span>
+                <strong id="progressText">0 / 0 人已填寫</strong>
+              </div>
+              <div class="progress-track">
+                <div id="progressBar" class="progress-fill"></div>
+              </div>
+            </div>
+            <div class="text-xs font-bold text-[#1E4D3B] mt-4 mb-1">填寫狀態</div>
+            <div id="rosterList"></div>
+          </div>
+
+          <div class="settings-section settings-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="exportXlsxBtn">↓ 匯出本週 XLSX</button>
+            <button type="button" class="btn btn-light btn-sm" id="renameWeekBtn">重新命名週次</button>
+            <button type="button" class="btn btn-danger-soft btn-sm" id="deleteWeekBtn">刪除目前週次</button>
+          </div>
+        </section>
+
+        <!-- 參與人員與服事名單同步 -->
+        <section class="panel">
+          <div class="panel-head">
+            <div>
+              <h2>參與人員</h2>
+            </div>
+            <button type="button" class="btn btn-sm btn-light" id="syncRosterBtn">↻ 同步名單</button>
+          </div>
+          <div class="manual-add-row">
+            <input type="text" id="manualMemberInput" class="text-input flex-1 text-sm py-2" placeholder="手動新增同工姓名（例如：小蜜蜂）" maxlength="15">
+            <button type="button" class="btn btn-sm btn-primary" id="addMemberBtn">＋ 加入名單</button>
+          </div>
+          <div id="rosterSyncStatus" class="text-xs text-[#5A6B62] mt-2">尚未同步 Google 試算表</div>
+          <div id="participantList" class="participant-grid"></div>
+        </section>
+      </div>
+
+      <!-- 主持人查看所有回饋 -->
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <div class="kicker">HOST FEEDBACK STREAM</div>
+            <h2>本週回饋內容總覽</h2>
+          </div>
+          <span id="hostCountBadge" class="badge badge-neutral">0 則</span>
+        </div>
+
+        <div class="filter-bar">
+          <div id="hostFilterTabs" class="filter-tabs" role="tablist" aria-label="主持人篩選回饋類型">
+            <button type="button" role="tab" aria-selected="true" aria-controls="hostResponseList" class="filter-tab active" data-host-filter="all">全部</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="hostResponseList" class="filter-tab" data-host-filter="讚美">✿ 讚美</button>
+            <button type="button" role="tab" aria-selected="false" aria-controls="hostResponseList" class="filter-tab" data-host-filter="檢討">↗ 檢討</button>
+          </div>
+          <input
+            type="search"
+            id="hostSearchInput"
+            class="text-input text-xs py-2 px-3 w-full sm:w-56"
+            placeholder="搜尋姓名或關鍵字…"
+          >
+        </div>
+
+        <div id="hostEmptyState" class="empty-box">
+          <span class="empty-icon">☘</span>
+          <b>目前尚無回饋</b>
+          <p>團員送出回饋後，內容會即時出現在這裡。</p>
+        </div>
+        <div id="hostResponseList" class="response-list"></div>
+      </section>
+
+    </div>
+
+    <!-- ==================== 歷史與備份視圖 ==================== -->
+    <div id="historyView" style="display:none;">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>歷史週次與資料備份</h2>
+          </div>
+          <div class="icon-box">▤</div>
+        </div>
+
+        <div class="flex flex-wrap gap-2 mb-4 pb-4 border-b border-[#E5EEE0]">
+          <button type="button" class="btn btn-sm btn-outline" id="exportJsonBtn">⤓ 匯出備份</button>
+          <button type="button" class="btn btn-sm btn-light" id="importJsonTriggerBtn">⤒ 匯入備份</button>
+          <input type="file" id="importJsonInput" accept="application/json,.json" class="hidden">
+        </div>
+
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <span>Bee Kids｜團隊回饋與檢討工具</span>
+    <span id="syncStatusText">雲端資料庫同步中</span>
+  </footer>
+
+  <!-- 新增額外檢討 Dialog -->
+  <dialog id="extraWeekDialog">
+    <form method="dialog" id="extraWeekForm">
+      <div class="dialog-head">
+        <h3>新增額外檢討</h3>
+        <button type="button" class="btn btn-sm btn-light" id="closeExtraDialogBtn" aria-label="關閉">✕</button>
+      </div>
+      <label for="extraWeekName" class="field-label mt-0">檢討名稱</label>
+      <input id="extraWeekName" class="text-input w-full" placeholder="例如：親子營行前檢討" required>
+
+      <label for="extraWeekDate" class="field-label">檢討日期</label>
+      <input id="extraWeekDate" type="date" class="text-input w-full" required>
+
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-light" id="cancelExtraDialogBtn">取消</button>
+        <button type="submit" class="btn btn-primary">建立檢討</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 重新命名週次 Dialog -->
+  <dialog id="renameWeekDialog">
+    <form method="dialog" id="renameWeekForm">
+      <div class="dialog-head">
+        <h3>重新命名檢討週次</h3>
+        <button type="button" class="btn btn-sm btn-light" id="closeRenameDialogBtn" aria-label="關閉">✕</button>
+      </div>
+      <label for="renameWeekInput" class="field-label mt-0">週次名稱</label>
+      <input id="renameWeekInput" class="text-input w-full" maxlength="80" required>
+      <div class="dialog-foot">
+        <button type="button" class="btn btn-light" id="cancelRenameDialogBtn">取消</button>
+        <button type="submit" class="btn btn-primary">儲存名稱</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 確認操作 Dialog（取代原生 confirm） -->
+  <dialog id="confirmDialog">
+    <div class="dialog-head">
+      <h3 id="confirmTitle">請確認操作</h3>
+      <button type="button" class="btn btn-sm btn-light" id="closeConfirmDialogBtn" aria-label="關閉">✕</button>
+    </div>
+    <p id="confirmMessage" class="text-sm text-[#43554C] m-0"></p>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-light" id="cancelConfirmBtn">取消</button>
+      <button type="button" class="btn btn-danger-soft" id="acceptConfirmBtn">確定執行</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js?v=20261217-1745"></script>
+</body>
+</html>
