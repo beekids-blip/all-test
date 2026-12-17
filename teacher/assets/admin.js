@@ -230,7 +230,7 @@
         <pre>網址：${esc(new URL('login.html', location.href).href)}\n帳號：${esc(email)}\n密碼：${esc(pw)}</pre>
         <div class="row" style="margin-top:.6rem"><button type="button" class="btn line" data-copy>複製</button></div>`,
     });
-    const pwField = { k: 'password', l: '密碼', type: 'password', required: true, hint: '至少 10 碼。可按下方「產生密碼」自動產生' };
+    const pwField = { k: 'password', l: '密碼', type: 'password', required: true, hint: '至少 6 碼。可按下方「產生密碼」自動產生' };
 
     const add = () => openForm({
       title: '新增成員', submit: '建立帳號',
