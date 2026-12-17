@@ -689,7 +689,7 @@
         const canSubmit = Boolean(hasParticipants && categorySelect.value && authorSelect.value);
         categorySelect.disabled = !hasParticipants;
         authorSelect.disabled = !hasParticipants || !categorySelect.value;
-        $('feedbackForm').querySelectorAll('input, textarea, button').forEach((el) => {
+        $('feedbackForm').querySelectorAll('input[type="radio"], textarea, button[type="submit"]').forEach((el) => {
           el.disabled = !canSubmit;
         });
 
