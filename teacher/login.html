@@ -4,14 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>登入｜Bee Kids 教師平台</title>
+<link rel="icon" type="image/svg+xml" href="assets/img/純LOGO_透明.png">
 <link rel="stylesheet" href="assets/site.css">
 <script defer src="assets/site.js"></script>
 <style>
-  .login-box{max-width:26rem;margin:3rem auto}
-  .login-box label{display:block;margin:1rem 0 .3rem;font-weight:600}
-  .login-box input{width:100%;box-sizing:border-box;padding:.7rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body.login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-box{width:100%;max-width:26rem;margin:0 auto;padding:1.25rem;box-sizing:border-box}
+  .login-box h1{text-align:center;margin-top:0}
+  .login-box label{display:block;margin:.85rem 0 .3rem;font-weight:600}
+  .login-box input{width:100%;box-sizing:border-box;padding:.65rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
   .login-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
-  .login-box button{margin-top:1.4rem;width:100%;cursor:pointer}
+  .login-box button{margin-top:1.2rem;width:100%;cursor:pointer}
   .login-box button:disabled{opacity:.6;cursor:wait}
 
   /* 密碼框與內嵌眼睛切換 */
@@ -24,22 +36,22 @@
     width:auto;cursor:pointer;border-radius:6px;color:#666;font-weight:normal
   }
   .login-box label.eye-toggle:hover{color:#222;background:rgba(0,0,0,.05)}
-  .login-box .login-note {text-align: center;margin-top: 1.2rem;}
+  .login-box .login-note {text-align: center;margin-top: .9rem;margin-bottom: 0;}
   .password-wrap .show-pw-cb:focus-visible + label.eye-toggle{outline:3px solid #f2b705;outline-offset:1px}
   .password-wrap .icon-eye-off{display:none}
   .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye{display:none}
   .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye-off{display:block}
 
-  #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
+  #msg{min-height:1.4em;margin-top:.8rem;margin-bottom:0;color:#b3261e}
 </style>
 </head>
 <body class="login">
 <main id="main" class="page no-toc solo">
 <article class="prose login-box">
-    <h1>教師平台登入</h1>
-  <p>請輸入負責人提供的帳號與密碼。登入後，這台裝置會保持登入狀態。</p>
+  <h1>教師平台登入</h1>
+  <p>登入後，這台裝置會保持登入狀態。</p>
   <form id="f">
-    <label for="email">帳號（Email）</label>
+    <label for="email">帳號</label>
     <input id="email" type="email" autocomplete="username" required>
     <label for="password">密碼</label>
     <div class="password-wrap">
