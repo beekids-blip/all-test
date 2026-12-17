@@ -11,9 +11,6 @@
   .login-box label{display:block;margin:1rem 0 .3rem;font-weight:600}
   .login-box input{width:100%;box-sizing:border-box;padding:.7rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
   .login-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
-  .password-row{display:flex;align-items:center;gap:.55rem;margin-top:.45rem}
-  .password-row input[type="checkbox"]{width:1.1rem;height:1.1rem;margin:0;accent-color:#5e4b00}
-  .password-row label{display:inline;margin:0;font-weight:400;cursor:pointer}
   .login-box button{margin-top:1.4rem;width:100%;cursor:pointer}
   .login-box button:disabled{opacity:.6;cursor:wait}
   #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
@@ -29,10 +26,6 @@
     <input id="email" type="email" autocomplete="username" required>
     <label for="password">密碼</label>
     <input id="password" type="password" autocomplete="current-password" required>
-    <div class="password-row">
-      <input id="show-password" type="checkbox" aria-controls="password">
-      <label for="show-password">顯示密碼</label>
-    </div>
     <button class="btn solid" type="submit" id="go">登入</button>
   </form>
   <p id="msg" role="alert"></p>
@@ -43,18 +36,17 @@
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
   const f = document.getElementById('f'), go = document.getElementById('go'), msg = document.getElementById('msg');
-  const password = document.getElementById('password');
-  const showPassword = document.getElementById('show-password');
   const q = new URLSearchParams(location.search);
   const show = t => { msg.textContent = t; };
-  showPassword.addEventListener('change', () => {
-    password.type = showPassword.checked ? 'text' : 'password';
-  });
+  const base = new URL('./', location.href);   // 本網站所在的資料夾（例如 /beekids-Teacher/）
   const target = () => {
-    try {
-      const u = new URL(q.get('next') || '', location.origin);
-      if (u.origin === location.origin && !/\/login\.html$/.test(u.pathname)) return u.href;
-    } catch (e) {}
+    const n = q.get('next');
+    if (n) {
+      try {
+        const u = new URL(n, location.origin);
+        if (u.href.startsWith(base.href) && !/\/login\.html$/.test(u.pathname)) return u.href;
+      } catch (e) {}
+    }
     return new URL('index.html', location.href).href;
   };
 
