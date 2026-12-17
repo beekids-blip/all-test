@@ -13,29 +13,61 @@
   .login-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
   .login-box button{margin-top:1.4rem;width:100%;cursor:pointer}
   .login-box button:disabled{opacity:.6;cursor:wait}
+
+  /* 密碼框與內嵌眼睛切換 */
+  .password-wrap{position:relative;display:flex;align-items:center}
+  .password-wrap input{padding-right:2.6rem}
+  .password-wrap .show-pw-cb{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .login-box label.eye-toggle{
+    position:absolute;right:.45rem;margin:0;padding:.25rem;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:auto;cursor:pointer;border-radius:6px;color:#666;font-weight:normal
+  }
+  .login-box label.eye-toggle:hover{color:#222;background:rgba(0,0,0,.05)}
+  .password-wrap .show-pw-cb:focus-visible + label.eye-toggle{outline:3px solid #f2b705;outline-offset:1px}
+  .password-wrap .icon-eye-off{display:none}
+  .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye{display:none}
+  .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye-off{display:block}
+
   #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
 </style>
 </head>
 <body class="login">
 <main id="main" class="page no-toc solo">
 <article class="prose login-box">
-  <h1>教師平台登入</h1>
+    <h1>教師平台登入</h1>
   <p>請輸入負責人提供的帳號與密碼。登入後，這台裝置會保持登入狀態。</p>
   <form id="f">
     <label for="email">帳號（Email）</label>
     <input id="email" type="email" autocomplete="username" required>
     <label for="password">密碼</label>
-    <input id="password" type="password" autocomplete="current-password" required>
+    <div class="password-wrap">
+      <input id="password" type="password" autocomplete="current-password" required>
+      <input id="show-password" class="show-pw-cb" type="checkbox" aria-controls="password" aria-label="顯示密碼">
+      <label class="eye-toggle" for="show-password" title="顯示或隱藏密碼">
+        <svg class="icon-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg class="icon-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"/>
+          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </label>
+    </div>
     <button class="btn solid" type="submit" id="go">登入</button>
   </form>
   <p id="msg" role="alert"></p>
-  <p><small>忘記密碼或沒有帳號，請聯絡負責人：<a href="mailto:beekids@truth.org.tw">beekids@truth.org.tw</a></small></p>
+  <p><small>若忘記密碼或沒有帳號，請聯絡負責人重設。</small></p>
 </article>
 </main>
 
 <script>
 document.addEventListener('DOMContentLoaded', async () => {
   const f = document.getElementById('f'), go = document.getElementById('go'), msg = document.getElementById('msg');
+  const pw = document.getElementById('password'), showPw = document.getElementById('show-password');
   const q = new URLSearchParams(location.search);
   const show = t => { msg.textContent = t; };
   const base = new URL('./', location.href);   // 本網站所在的資料夾（例如 /beekids-Teacher/）
@@ -50,6 +82,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     return new URL('index.html', location.href).href;
   };
 
+  showPw.addEventListener('change', () => {
+    pw.type = showPw.checked ? 'text' : 'password';
+    showPw.setAttribute('aria-label', showPw.checked ? '隱藏密碼' : '顯示密碼');
+  });
+
   if (q.get('msg') === 'denied') show('此帳號尚未開通或已停用，請聯絡負責人。');
 
   let A;
@@ -63,7 +100,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     go.disabled = true; show('');
     const { data, error } = await A.sb.auth.signInWithPassword({
       email: document.getElementById('email').value.trim().toLowerCase(),
-      password: document.getElementById('password').value,
+      password: pw.value,
     });
     if (error) { show('帳號或密碼不正確。'); go.disabled = false; return; }
     const { data: m } = await A.sb.from('members').select('active')
