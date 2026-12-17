@@ -34,7 +34,7 @@
 
   const genPw = () => {
     const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return [...crypto.getRandomValues(new Uint8Array(8))].map(x => a[x % a.length]).join('');
+    return [...crypto.getRandomValues(new Uint8Array(12))].map(x => a[x % a.length]).join('');
   };
 
   // 資料表操作：確認真的有改到資料（權限不足時資料庫不會報錯，只是 0 筆）
@@ -197,7 +197,7 @@
   // ---------- 成員與帳號 ----------
   const membersPanel = (() => {
     const panel = $('#p-members');
-    panel.innerHTML = `<div class="adm-bar"><p>新增成員會同時建立登入帳號。成員離隊時按「停用」，對方下次開啟網站就會被登出，資料也讀不到；之後想恢復可再按「啟用」。</p><button type="button" class="btn solid" data-add>＋ 新增成員</button></div>
+    panel.innerHTML = `<div class="adm-bar"><p>新增成員會同時建立登入帳號。成員離隊時按「停用」，對方下次開啟網站就會被登出；之後想恢復可再按「啟用」。系統只保存加密後的密碼，管理者也看不到；忘記密碼時請按「重設密碼」設定新的，再私下交給成員，成員登入後可自行修改。</p><button type="button" class="btn solid" data-add>＋ 新增成員</button></div>
       <div class="adm-wrap"><table class="adm-table"><thead><tr><th>姓名</th><th>帳號（Email）</th><th>角色</th><th>狀態</th><th>操作</th></tr></thead><tbody></tbody></table></div>`;
     const tb = $('tbody', panel);
     let rows = [];
@@ -207,8 +207,8 @@
       tb.innerHTML = rows.map((r, i) => {
         const self = r.email === me.email;
         const acts = self
-          ? `<button type="button" class="lnk" data-pw="${i}">重設密碼</button>`
-          : `<button type="button" class="lnk" data-act="${i}">${r.active ? '停用' : '啟用'}</button>`
+          ? `<button type="button" class="lnk" data-edit="${i}">編輯</button><button type="button" class="lnk" data-pw="${i}">重設密碼</button>`
+          : `<button type="button" class="lnk" data-edit="${i}">編輯</button><button type="button" class="lnk" data-act="${i}">${r.active ? '停用' : '啟用'}</button>`
             + `<button type="button" class="lnk" data-role="${i}">${r.role === 'admin' ? '改為成員' : '設為管理者'}</button>`
             + `<button type="button" class="lnk" data-pw="${i}">重設密碼</button>`
             + `<button type="button" class="lnk del" data-del="${i}">刪除</button>`;
@@ -230,7 +230,7 @@
         <pre>網址：${esc(new URL('login.html', location.href).href)}\n帳號：${esc(email)}\n密碼：${esc(pw)}</pre>
         <div class="row" style="margin-top:.6rem"><button type="button" class="btn line" data-copy>複製</button></div>`,
     });
-    const pwField = { k: 'password', l: '密碼', type: 'password', required: true, hint: '至少 6 碼。可按下方「產生密碼」自動產生' };
+    const pwField = { k: 'password', l: '密碼', type: 'password', required: true, hint: '可按下方「產生密碼」自動產生；至少碼數由後端函式 MIN_PASSWORD 決定' };
 
     const add = () => openForm({
       title: '新增成員', submit: '建立帳號',
@@ -257,6 +257,22 @@
       },
     });
 
+    const editMember = r => {
+      const self = r.email === me.email;
+      openForm({
+        title: `編輯成員：${r.name || r.email}`,
+        fields: [
+          { k: 'name', l: '姓名', value: r.name || '', required: true },
+          { k: 'email', l: '帳號（Email）', type: 'email', value: r.email, required: true, readonly: self,
+            hint: self ? '不能修改自己的 Email，以免被登出' : '修改後，對方要改用新的 Email 登入（密碼不變）' },
+        ],
+        onSubmit: async v => {
+          await callFn('admin-users', { action: 'update', email: r.email, new_email: v.email.toLowerCase(), name: v.name });
+          toast('已更新'); await load();
+        },
+      });
+    };
+
     const patch = async (r, p, msg) => {
       try { await mutate(sb.from('members').update(p).eq('email', r.email)); toast(msg); await load(); }
       catch (ex) { toast('操作失敗：' + ex.message, true); }
@@ -266,9 +282,10 @@
       const b = e.target.closest('button');
       if (!b) return;
       if (b.hasAttribute('data-add')) return add();
-      const idx = b.dataset.act ?? b.dataset.role ?? b.dataset.pw ?? b.dataset.del;
+      const idx = b.dataset.act ?? b.dataset.role ?? b.dataset.pw ?? b.dataset.del ?? b.dataset.edit;
       const r = rows[+idx];
       if (!r) return;
+      if (b.dataset.edit !== undefined) return editMember(r);
       if (b.dataset.pw !== undefined) return resetPw(r);
       if (b.dataset.act !== undefined) {
         if (r.active && !confirm(`確定停用「${r.name || r.email}」？對方下次開啟網站會被登出。`)) return;
