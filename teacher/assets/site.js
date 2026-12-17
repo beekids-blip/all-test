@@ -35,6 +35,7 @@
     },
     { t: '兒童', p: 'children/students.html' },
     { t: '活動', p: 'projects/finished.html' },
+    { t: '我的帳號', p: 'account.html' },
     { t: '網站管理', p: 'links.html', admin: true },
   ];
 
