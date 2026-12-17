@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>我的帳號｜Bee Kids</title>
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/site.js"></script>
+<style>
+  .acct-box{max-width:28rem}
+  .acct-box dl{display:grid;grid-template-columns:6rem 1fr;gap:.4rem 1rem;margin:1rem 0 1.6rem}
+  .acct-box dt{color:var(--muted,#666)}
+  .acct-box dd{margin:0;word-break:break-all}
+  .acct-box label{display:block;margin:1rem 0 .3rem;font-weight:600}
+  .acct-box label small{display:block;font-weight:400;color:var(--muted,#666)}
+  .acct-box input{width:100%;box-sizing:border-box;padding:.7rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  .acct-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
+  .acct-box button{margin-top:1.4rem;cursor:pointer;font-family:inherit}
+  .acct-box button:disabled{opacity:.6;cursor:wait}
+  #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
+  #msg.ok{color:#1e5a24}
+</style>
+</head>
+<body>
+<main id="main" class="page no-toc solo">
+<article class="prose acct-box">
+  <h1>我的帳號</h1>
+  <dl>
+    <dt>姓名</dt><dd id="i-name">—</dd>
+    <dt>帳號</dt><dd id="i-email">—</dd>
+    <dt>角色</dt><dd id="i-role">—</dd>
+  </dl>
+
+  <h2>修改密碼</h2>
+  <form id="f">
+    <label for="cur">目前的密碼</label>
+    <input id="cur" type="password" autocomplete="current-password" required>
+    <label for="new">新密碼<small id="rule"></small></label>
+    <input id="new" type="password" autocomplete="new-password" required>
+    <label for="again">再輸入一次新密碼</label>
+    <input id="again" type="password" autocomplete="new-password" required>
+    <button class="btn solid" type="submit" id="go">更新密碼</button>
+  </form>
+  <p id="msg" role="alert"></p>
+  <p><small>若忘記目前的密碼，請聯絡負責人重設。</small></p>
+</article>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const MIN_PW = 8;   // 新密碼最少幾碼（要和後端函式的 MIN_PASSWORD 一致；Supabase 本身最低是 6）
+  const $ = id => document.getElementById(id);
+  const msg = $('msg'), go = $('go');
+  const say = (t, ok) => { msg.textContent = t; msg.className = ok ? 'ok' : ''; };
+  $('rule').textContent = `至少 ${MIN_PW} 碼，建議用好記的句子，例如 beekids-sunday-honey`;
+
+  let A;
+  try { A = await window.BeeAuthReady; } catch (e) { say('無法連線，請稍後再試。'); return; }
+  if (!A.session || !A.member) return;   // site.js 會導向登入頁
+
+  $('i-name').textContent = A.member.name || '—';
+  $('i-email').textContent = A.session.user.email;
+  $('i-role').textContent = A.member.role === 'admin' ? '管理者' : '成員';
+
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const cur = $('cur').value, next = $('new').value, again = $('again').value;
+    if (next.length < MIN_PW) return say(`新密碼至少需要 ${MIN_PW} 碼。`);
+    if (next !== again) return say('兩次輸入的新密碼不一樣。');
+    if (next === cur) return say('新密碼不能和目前的密碼相同。');
+    go.disabled = true; say('');
+    // 先用目前的密碼再確認一次是本人（避免借用別人沒登出的手機就被改密碼）
+    const { error: e1 } = await A.sb.auth.signInWithPassword({ email: A.session.user.email, password: cur });
+    if (e1) { say('目前的密碼不正確。'); go.disabled = false; return; }
+    const { error: e2 } = await A.sb.auth.updateUser({ password: next });
+    go.disabled = false;
+    if (e2) {
+      say(/different|same/i.test(e2.message) ? '新密碼不能和舊密碼相同。' : '更新失敗：' + e2.message);
+      return;
+    }
+    $('f').reset();
+    say('密碼已更新，下次登入請使用新密碼。', true);
+  });
+});
+</script>
+</body>
+</html>
