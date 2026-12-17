@@ -34,7 +34,7 @@
 
   const genPw = () => {
     const a = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-    return [...crypto.getRandomValues(new Uint8Array(12))].map(x => a[x % a.length]).join('');
+    return [...crypto.getRandomValues(new Uint8Array(8))].map(x => a[x % a.length]).join('');
   };
 
   // 資料表操作：確認真的有改到資料（權限不足時資料庫不會報錯，只是 0 筆）
