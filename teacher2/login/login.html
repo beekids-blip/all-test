@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登入｜Bee Kids 教師平台</title>
+<link rel="icon" type="image/svg+xml" href="../assets/img/純LOGO_透明.png">
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+<script defer src="login.js"></script>
+<style>
+  html, body {
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+  }
+  body.login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .login-box{width:100%;max-width:26rem;margin:0 auto;padding:1.25rem;box-sizing:border-box}
+  .login-box h1{text-align:center;margin-top:0}
+  .login-box label{display:block;margin:.85rem 0 .3rem;font-weight:600}
+  .login-box input{width:100%;box-sizing:border-box;padding:.65rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  .login-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
+  .login-box button{margin-top:1.2rem;width:100%;cursor:pointer}
+  .login-box button:disabled{opacity:.6;cursor:wait}
+
+  /* 密碼框與內嵌眼睛切換 */
+  .password-wrap{position:relative;display:flex;align-items:center}
+  .password-wrap input{padding-right:2.6rem}
+  .password-wrap .show-pw-cb{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+  .login-box label.eye-toggle{
+    position:absolute;right:.45rem;margin:0;padding:.25rem;
+    display:inline-flex;align-items:center;justify-content:center;
+    width:auto;cursor:pointer;border-radius:6px;color:#666;font-weight:normal
+  }
+  .login-box label.eye-toggle:hover{color:#222;background:rgba(0,0,0,.05)}
+  .login-box .login-note {text-align: center;margin-top: .9rem;margin-bottom: 0;}
+  .password-wrap .show-pw-cb:focus-visible + label.eye-toggle{outline:3px solid #f2b705;outline-offset:1px}
+  .password-wrap .icon-eye-off{display:none}
+  .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye{display:none}
+  .password-wrap .show-pw-cb:checked + label.eye-toggle .icon-eye-off{display:block}
+
+  #msg{min-height:1.4em;margin-top:.8rem;margin-bottom:0;color:#b3261e}
+</style>
+</head>
+<body class="login">
+<main id="main" class="page no-toc solo">
+<article class="prose login-box">
+  <h1>教師平台登入</h1>
+  <form id="f">
+    <label for="email">帳號</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">密碼</label>
+    <div class="password-wrap">
+      <input id="password" type="password" autocomplete="current-password" required>
+      <input id="show-password" class="show-pw-cb" type="checkbox" aria-controls="password" aria-label="顯示密碼">
+      <label class="eye-toggle" for="show-password" title="顯示或隱藏密碼">
+        <svg class="icon-eye" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <svg class="icon-eye-off" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a21.77 21.77 0 0 1 5.06-5.94"/>
+          <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a21.85 21.85 0 0 1-2.16 3.19"/>
+          <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/>
+          <line x1="1" y1="1" x2="23" y2="23"/>
+        </svg>
+      </label>
+    </div>
+    <button class="btn solid" type="submit" id="go">登入</button>
+  </form>
+  <p id="msg" role="alert"></p>
+    <p></p>
+  <p class="login-note"><small>登入後，這台裝置會保持登入狀態。<br>若忘記密碼或沒有帳號，請聯絡負責人重設。</small></p>
+</article>
+</main>
+
+</body>
+</html>

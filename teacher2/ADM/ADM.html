@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>網站管理｜Bee Kids</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+<script defer src="ADM.js"></script>
+<style>
+  .adm-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:1rem 0 1.2rem;border-bottom:2px solid var(--line,#ddd)}
+  .adm-tabs button{font:inherit;padding:.6rem 1.2rem;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:none;color:var(--muted,#666);cursor:pointer}
+  .adm-tabs button[aria-selected="true"]{color:var(--garden,#2f5d3a);border-bottom-color:var(--honey,#f2b705);font-weight:700}
+  .adm-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;margin-bottom:.8rem}
+  .adm-bar p{margin:0;flex:1 1 20rem;color:var(--muted,#666)}
+  .adm-wrap{overflow-x:auto;border:1px solid var(--line,#ddd);border-radius:10px;background:#fff}
+  .adm-table{width:100%;border-collapse:collapse;font-size:.95rem}
+  .adm-table th,.adm-table td{padding:.6rem .8rem;text-align:left;border-bottom:1px solid var(--line,#eee);vertical-align:middle}
+  .adm-table th{background:#faf7ec;white-space:nowrap}
+  .adm-table tr:last-child td{border-bottom:0}
+  .adm-table td.url,.adm-table th.url{display:none}
+  .adm-table td.nowrap,.adm-table th.nowrap{white-space:nowrap}
+  .adm-table td.empty{text-align:center;color:var(--muted,#666);padding:1.6rem}
+  .adm-table td.act{white-space:nowrap}
+  .lnk{font:inherit;background:none;border:0;padding:.2rem .5rem;color:var(--garden,#2f5d3a);text-decoration:underline;cursor:pointer}
+  .lnk.del{color:#b3261e}
+  .badge{display:inline-block;padding:.1rem .6rem;border-radius:99px;font-size:.85rem;background:#e7f3e7;color:#1e5a24}
+  .badge.off{background:#eee;color:#666}
+  .badge.admin{background:#fff1c2;color:#7a5a00}
+  .adm button.btn{font-family:inherit;cursor:pointer}
+  .btn.sm{padding:4px 14px;font-size:.9rem;margin-top:.4rem}
+  #dlg{border:0;border-radius:14px;padding:0;width:min(30rem,92vw);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+  #dlg::backdrop{background:rgba(0,0,0,.4)}
+  #dlg-form{padding:1.4rem 1.6rem}
+  #dlg-form h2{margin:0 0 .6rem;font-size:1.3rem}
+  #dlg-form label{display:block;margin:.8rem 0 .2rem;font-weight:600}
+  #dlg-form label small{display:block;font-weight:400;color:var(--muted,#666)}
+  #dlg-form input,#dlg-form select{width:100%;box-sizing:border-box;margin-top:.3rem;padding:.6rem .7rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  #dlg-form input[readonly]{background:#f1f1f1}
+  #dlg-form pre{background:#f6f6f6;padding:.8rem;border-radius:8px;white-space:pre-wrap;word-break:break-all;user-select:all}
+  #dlg-form .row{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:1.2rem}
+  #dlg-form .dlg-del{margin-right:auto;background:none;border:1px solid #b3261e;color:#b3261e;border-radius:8px;padding:.45rem .85rem;font:inherit;cursor:pointer}
+  #dlg-form .dlg-del:hover{background:#b3261e;color:#fff}
+  #dlg-form .dlg-del:disabled{opacity:.6;cursor:wait}
+  #dlg-form .err{min-height:1.2em;margin:.8rem 0 0;color:#b3261e}
+  #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);max-width:90vw;padding:.7rem 1.2rem;border-radius:10px;background:#1e5a24;color:#fff;opacity:0;pointer-events:none;transition:.25s;z-index:50}
+  #toast.bad{background:#b3261e}
+  #toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<main id="main" class="page no-toc">
+<article class="prose wide adm">
+
+  <h1>網站管理</h1>
+  <p>只有管理者看得到這一頁。修改後會立即存檔，不需要另外按儲存或進入其他系統。</p>
+
+  <div class="adm-tabs" role="tablist" aria-label="管理項目">
+    <button type="button" role="tab" data-tab="links" aria-selected="true">連結</button>
+    <button type="button" role="tab" data-tab="csv" aria-selected="false">資料來源</button>
+    <button type="button" role="tab" data-tab="members" aria-selected="false">成員與帳號</button>
+  </div>
+
+  <section id="p-links" role="tabpanel"></section>
+  <section id="p-csv" role="tabpanel" hidden></section>
+  <section id="p-members" role="tabpanel" hidden></section>
+
+  <dialog id="dlg"><form id="dlg-form"></form></dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+</article>
+</main>
+</body>
+</html>

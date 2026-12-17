@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>月會課程紀錄｜Bee Kids</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<!-- 課程年份載入後會通知 site.js 更新右側目錄 -->
+<script defer src="meeting-records.js"></script>
+<script defer src="../../assets/site.js"></script>
+<style>
+  .rec{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:16px 20px;margin:.8rem 0;background:#fff;border:1px solid var(--line);border-radius:12px}
+  .rec-info{flex:1 1 320px;min-width:0}
+  .rec h3{margin:0 0 .25rem;font-size:1.25rem;color:var(--garden)}
+  .rec-meta{display:flex;flex-wrap:wrap;gap:2px 20px;margin:0;font-size:.95rem;color:var(--muted)}
+  .rec-btns{display:flex;flex-wrap:wrap;gap:10px}
+  .rec .btn{padding:7px 20px;font-size:.95rem;cursor:pointer;font-family:inherit}
+  .rec .btn:hover{background:var(--honey-soft);border-color:var(--honey)}
+  .rec .btn.vid{background:#fff;color:var(--garden)}
+  .rec-media{flex:1 1 100%;max-width:640px;aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:#000}
+  .rec-media[hidden]{display:none}
+  .rec-media iframe{display:block;width:100%;height:100%;border:0}
+</style>
+</head>
+<body>
+<main id="main" class="page">
+<article class="prose">
+
+  <h1>月會課程紀錄</h1>
+  <p class="lead">歷次義工月會課程的影片與講義，新的在最上面。</p>
+
+  <div data-records data-csv="月會課程紀錄CSV"></div>
+
+</article>
+</main>
+</body>
+</html>

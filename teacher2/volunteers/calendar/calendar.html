@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>年度行事曆｜Bee Kids</title>
+<link rel="stylesheet" href="../../assets/site.css">
+<script defer src="../../assets/site.js"></script>
+<script defer src="calendar.js"></script>
+</head>
+<body>
+<main id="main" class="page">
+<article class="prose wide">
+
+  <h1>年度行事曆</h1>
+  <p class="lead"><span data-cal-year></span> 年度</p>
+  <div data-calendar data-year="" data-csv="年度行事曆CSV"></div>
+
+  <div class="cal-sub">
+    <div>
+      <b>加入共用行事曆</b>
+      <p>活動若有更動，以後續更改及群組公告為主。</p>
+    </div>
+    <div class="btns">
+      <a class="btn solid" href="https://calendar.google.com/calendar/u/0?cid=YmVla2lkc0B0cnV0aC5vcmcudHc" target="_blank" rel="noopener">加入 Google 行事曆</a>
+      <a class="btn line" href="webcal://calendar.google.com/calendar/ical/beekids%40truth.org.tw/public/basic.ics">加入 Apple 行事曆</a>
+    </div>
+  </div>
+
+  <!-- 活動清單：一行一個，格式「日期 | 活動名稱」。要新增或修改，改這裡就好。 -->
+  <script type="text/plain" id="events">
+
+  </script>
+
+</article>
+</main>
+</body>
+</html>

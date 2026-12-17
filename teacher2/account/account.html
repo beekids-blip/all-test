@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>我的帳號｜Bee Kids</title>
+<link rel="stylesheet" href="../assets/site.css">
+<script defer src="../assets/site.js"></script>
+<script defer src="account.js"></script>
+<style>
+  .acct-box{max-width:28rem}
+  .acct-box dl{display:grid;grid-template-columns:6rem 1fr;gap:.4rem 1rem;margin:1rem 0 1.6rem}
+  .acct-box dt{color:var(--muted,#666)}
+  .acct-box dd{margin:0;word-break:break-all}
+  .acct-box label{display:block;margin:1rem 0 .3rem;font-weight:600}
+  .acct-box label small{display:block;font-weight:400;color:var(--muted,#666)}
+  .acct-box input{width:100%;box-sizing:border-box;padding:.7rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  .acct-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
+  .acct-box button{margin-top:1.4rem;cursor:pointer;font-family:inherit}
+  .acct-box button:disabled{opacity:.6;cursor:wait}
+  #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
+  #msg.ok{color:#1e5a24}
+</style>
+</head>
+<body>
+<main id="main" class="page no-toc solo">
+<article class="prose acct-box">
+  <h1>我的帳號</h1>
+  <dl>
+    <dt>姓名</dt><dd id="i-name">—</dd>
+    <dt>帳號</dt><dd id="i-email">—</dd>
+    <dt>角色</dt><dd id="i-role">—</dd>
+  </dl>
+
+  <h2>修改密碼</h2>
+  <form id="f">
+    <label for="cur">目前的密碼</label>
+    <input id="cur" type="password" autocomplete="current-password" required>
+    <label for="new">新密碼<small id="rule"></small></label>
+    <input id="new" type="password" autocomplete="new-password" required>
+    <label for="again">再輸入一次新密碼</label>
+    <input id="again" type="password" autocomplete="new-password" required>
+    <button class="btn solid" type="submit" id="go">更新密碼</button>
+  </form>
+  <p id="msg" role="alert"></p>
+  <p><small>若忘記目前的密碼，請聯絡負責人重設。</small></p>
+</article>
+</main>
+
+</body>
+</html>
