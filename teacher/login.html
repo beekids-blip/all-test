@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>登入｜Bee Kids 教師平台</title>
+<link rel="stylesheet" href="assets/site.css">
+<script defer src="assets/site.js"></script>
+<style>
+  .login-box{max-width:26rem;margin:3rem auto}
+  .login-box label{display:block;margin:1rem 0 .3rem;font-weight:600}
+  .login-box input{width:100%;box-sizing:border-box;padding:.7rem .8rem;font:inherit;border:1px solid #999;border-radius:8px;background:#fff;color:#222}
+  .login-box input:focus-visible{outline:3px solid #f2b705;outline-offset:1px}
+  .login-box button{margin-top:1.4rem;width:100%;cursor:pointer}
+  .login-box button:disabled{opacity:.6;cursor:wait}
+  #msg{min-height:1.5em;margin-top:1rem;color:#b3261e}
+</style>
+</head>
+<body class="login">
+<main id="main" class="page no-toc solo">
+<article class="prose login-box">
+  <h1>教師平台登入</h1>
+  <p>請輸入負責人提供的帳號與密碼。登入後，這台裝置會保持登入狀態。</p>
+  <form id="f">
+    <label for="email">帳號（Email）</label>
+    <input id="email" type="email" autocomplete="username" required>
+    <label for="password">密碼</label>
+    <input id="password" type="password" autocomplete="current-password" required>
+    <button class="btn solid" type="submit" id="go">登入</button>
+  </form>
+  <p id="msg" role="alert"></p>
+  <p><small>忘記密碼或沒有帳號，請聯絡負責人：<a href="mailto:beekids@truth.org.tw">beekids@truth.org.tw</a></small></p>
+</article>
+</main>
+
+<script>
+document.addEventListener('DOMContentLoaded', async () => {
+  const f = document.getElementById('f'), go = document.getElementById('go'), msg = document.getElementById('msg');
+  const q = new URLSearchParams(location.search);
+  const show = t => { msg.textContent = t; };
+  const target = () => {
+    try {
+      const u = new URL(q.get('next') || '', location.origin);
+      if (u.origin === location.origin && !/\/login\.html$/.test(u.pathname)) return u.href;
+    } catch (e) {}
+    return new URL('index.html', location.href).href;
+  };
+
+  if (q.get('msg') === 'denied') show('此帳號尚未開通或已停用，請聯絡負責人。');
+
+  let A;
+  try { A = await window.BeeAuthReady; }
+  catch (e) { show('無法連線到登入服務，請檢查網路後重新整理。'); return; }
+
+  if (A.session && A.member && A.member.active) return location.replace(target());
+
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    go.disabled = true; show('');
+    const { data, error } = await A.sb.auth.signInWithPassword({
+      email: document.getElementById('email').value.trim().toLowerCase(),
+      password: document.getElementById('password').value,
+    });
+    if (error) { show('帳號或密碼不正確。'); go.disabled = false; return; }
+    const { data: m } = await A.sb.from('members').select('active')
+      .eq('email', (data.user.email || '').toLowerCase()).maybeSingle();
+    if (!m || !m.active) {
+      await A.sb.auth.signOut();
+      show('此帳號尚未開通或已停用，請聯絡負責人。');
+      go.disabled = false; return;
+    }
+    location.replace(target());
+  });
+});
+</script>
+</body>
+</html>
