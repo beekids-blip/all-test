@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bee Kids 宣傳品發放追蹤</title>
+<style>
+:root{color-scheme:light dark;--bg:#fbfbf8;--ink:#2b2416;--line:#ddd6c4;--honey:#f2b705;--bad:#c0392b}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1a14;--ink:#f1ead8;--line:#453e2e;--bad:#ff8a7a}}
+body{font-family:system-ui,"Noto Sans TC",sans-serif;background:var(--bg);color:var(--ink);max-width:760px;margin:auto;padding:16px;line-height:1.6}
+h1{border-bottom:6px solid var(--honey);font-size:1.4rem}
+h2{font-size:1.1rem;margin-top:28px}
+input,select,button{font:inherit;padding:8px;border:1px solid var(--line);border-radius:6px;max-width:100%;box-sizing:border-box}
+button{background:var(--honey);color:#2b2416;border:0;font-weight:700;cursor:pointer}
+label{display:inline-block;margin:4px 8px 4px 0;font-size:.9rem}
+label>*{display:block}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+td,th{border-bottom:1px solid var(--line);padding:6px 10px;text-align:right}
+td:first-child,th:first-child{text-align:left}
+nav{display:flex;gap:4px;border-bottom:2px solid var(--honey);margin-top:12px}
+nav button{background:none;color:inherit;border-radius:6px 6px 0 0}
+nav button[aria-selected=true]{background:var(--honey);color:#2b2416}
+[hidden]{display:none}
+td input{width:6em}
+#msg{color:var(--bad);font-weight:700;position:sticky;top:0;background:var(--bg)}
+</style>
+</head>
+<body>
+<h1>宣傳品發放追蹤</h1>
+<p id="msg" role="status"></p>
+<label>通行碼<input id="pass" type="password"></label>
+<label>填寫人<input id="who"></label>
+<button id="load">載入資料</button>
+<label>目前活動<select id="ev"></select></label>
+
+<nav role="tablist">
+<button type="button" role="tab" data-tab="fill">填寫</button>
+<button type="button" role="tab" data-tab="stat">統計</button>
+<button type="button" role="tab" data-tab="set">設定</button>
+</nav>
+
+<section id="fill">
+<form data-a="records">
+<p><label>紀錄日期<input name="date" type="date" required></label></p>
+<div class="scroll" id="batch">請先載入資料。</div>
+<p>只會儲存有填「剩餘數」的發放點。補發收回請填負數。</p>
+<button>一次儲存</button>
+</form>
+</section>
+
+<section id="stat" hidden>
+<h2>本活動統計</h2>
+<div class="scroll" id="stats"></div>
+<h2>各發放點效益（全部活動合計）</h2>
+<div class="scroll" id="rank"></div>
+<h2>每次紀錄</h2>
+<div class="scroll" id="log"></div>
+</section>
+
+<section id="set" hidden>
+<h2>設定活動</h2>
+<form data-a="event">
+<label>活動名稱<input name="event" required></label>
+<label>活動日期<input name="date" type="date" required></label>
+<button>儲存活動</button>
+</form>
+<h2>設定發放點（套用在目前活動，同名會覆蓋）</h2>
+<form data-a="point">
+<label>類型<select name="type"><option>內展</option><option>外展</option></select></label>
+<label>發放點<input name="point" placeholder="四樓DM架、西門國小203" required></label>
+<label>提供數<input name="qty" type="number" min="0" required></label>
+<label>回應人數（報名／到場）<input name="resp" type="number" min="0" value="0" required></label>
+<button>儲存發放點</button>
+</form>
+
+</section>
+
+<script>
+// ↓ 部署後，把網頁應用程式網址貼在引號裡
+const API_URL = "https://script.google.com/macros/s/AKfycbwOUl56PuNNx4aIWl5cZwAPnf9OmydqrzW2Aal_ogKUILbGi6st6C61-JrWYzjmJv5Z/exec";
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (a, b) => b > 0 ? (a / b * 100).toFixed(1) + '%' : '—';
+const table = (head, rows) => rows.length
+  ? '<table><tr>' + head.map(h => `<th>${h}</th>`).join('') + '</tr>' + rows.map(r => '<tr>' + r.map(c => `<td>${esc(c)}</td>`).join('') + '</tr>').join('') + '</table>'
+  : '<p>還沒有資料。</p>';
+let db = null;
+
+async function api(action, data = {}) {
+  if (!API_URL) throw new Error('尚未設定 API_URL（index.html 的 script 最上方）');
+  $('#msg').textContent = '處理中…';
+  const res = await fetch(API_URL, {method: 'POST', body: JSON.stringify({action, data, pass: $('#pass').value})});
+  if (!res.ok) throw new Error('連線失敗 HTTP ' + res.status);
+  const j = await res.json();
+  if (!j.ok) throw new Error(j.error);
+  db = j;
+}
+
+// 依日期累算某發放點：發出 = 上次剩餘 + 補發 − 本次剩餘
+function calc(p) {
+  const [ev, type, point, qty, resp] = p;
+  let left = +qty, total = +qty;
+  const log = db.records.filter(r => r[1] === ev && r[2] === point)
+    .sort((a, b) => a[3].localeCompare(b[3]))
+    .map(r => {
+      const out = left + +r[5] - +r[4];
+      left = +r[4]; total += +r[5];
+      return [r[3], point, r[5], r[4], out < 0 ? out + ' ⚠ 可能漏填補發' : out, r[6]];
+    });
+  return {ev, type, point, total, left, out: total - left, resp: +resp, log};
+}
+
+// 依所選日期帶出上次剩餘，並即時試算發出數
+function preview() {
+  if (!db) return;
+  const ev = $('#ev').value, date = $('#fill [name=date]').value || '9999';
+  document.querySelectorAll('#batch tr[data-point]').forEach(tr => {
+    const p = db.points.find(p => p[0] === ev && p[2] === tr.dataset.point);
+    const prev = db.records.filter(r => r[1] === ev && r[2] === p[2] && r[3] <= date)
+      .sort((a, b) => a[3].localeCompare(b[3])).reduce((s, r) => +r[4], +p[3]);
+    const left = tr.querySelector('.left').value;
+    const out = prev + Number(tr.querySelector('.add').value) - left;
+    tr.querySelector('.prev').textContent = prev;
+    tr.querySelector('.out').textContent = left === '' ? '' : out < 0 ? out + ' ⚠' : out;
+  });
+}
+
+function render() {
+  const ev = $('#ev').value;
+  const all = db.points.map(calc);
+  const mine = all.filter(x => x.ev === ev);
+  $('#batch').innerHTML = mine.length
+    ? '<table><tr><th>發放點</th><th>上次剩餘</th><th>本次剩餘</th><th>本次補發</th><th>發出</th></tr>' + mine.map(x => `<tr data-point="${esc(x.point)}"><td>${esc(x.point)}</td><td class="prev"></td><td><input class="left" type="number" min="0" inputmode="numeric" aria-label="${esc(x.point)} 本次剩餘"></td><td><input class="add" type="number" placeholder="0" aria-label="${esc(x.point)} 本次補發"></td><td class="out"></td></tr>`).join('') + '</table>'
+    : '<p>這個活動還沒有發放點，請到「設定」新增。</p>';
+  preview();
+  const row = (name, x) => [name, x.total, x.left, x.out, pct(x.out, x.total), x.resp, pct(x.resp, x.out)];
+  const sum = list => list.reduce((s, x) => ({total: s.total + x.total, left: s.left + x.left, out: s.out + x.out, resp: s.resp + x.resp}), {total: 0, left: 0, out: 0, resp: 0});
+  const head = ['發放點', '提供總數', '剩餘', '發出', '發放率', '回應', '回報率'];
+  const rows = mine.map(x => row(`${x.type}｜${x.point}`, x));
+  if (mine.length) ['內展', '外展'].forEach(t => rows.push(row(t + '小計', sum(mine.filter(x => x.type === t)))));
+  if (mine.length) rows.push(row('總計', sum(mine)));
+  $('#stats').innerHTML = table(head, rows);
+  const names = [...new Set(all.map(x => x.point))];
+  const rank = names.map(n => [n, sum(all.filter(x => x.point === n))])
+    .sort((a, b) => b[1].out / (b[1].total || 1) - a[1].out / (a[1].total || 1));
+  $('#rank').innerHTML = table(head, rank.map(([n, x]) => row(n, x)));
+  $('#log').innerHTML = table(['日期', '發放點', '補發', '剩餘', '發出', '填寫人'], mine.flatMap(x => x.log).sort((a, b) => b[0].localeCompare(a[0])));
+}
+
+async function run(action, data) {
+  try {
+    await api(action, data);
+    const keep = data && data.event && action === 'event' ? data.event : $('#ev').value;
+    $('#ev').innerHTML = db.events.map(e => `<option value="${esc(e[0])}">${esc(e[0])}（${esc(e[1])}）</option>`).join('');
+    if (db.events.some(e => e[0] === keep)) $('#ev').value = keep;
+    render();
+    $('#msg').textContent = action === 'load' ? '' : '已儲存';
+  } catch (err) {
+    $('#msg').textContent = '錯誤：' + err.message;
+  }
+}
+
+$('#load').onclick = () => run('load');
+$('#ev').onchange = () => db && render();
+$('#fill form').oninput = preview;
+function show(id) {
+  document.querySelectorAll('section').forEach(s => s.hidden = s.id !== id);
+  document.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === id));
+}
+document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => show(b.dataset.tab));
+show('fill');
+document.querySelectorAll('form').forEach(f => f.onsubmit = async e => {
+  e.preventDefault();
+  const a = f.dataset.a, d = Object.fromEntries(new FormData(f));
+  if (!db) { $('#msg').textContent = '請先按「載入資料」'; return; }
+  if (a !== 'event') {
+    d.event = $('#ev').value;
+    if (!d.event) { $('#msg').textContent = '請先建立活動'; return; }
+  }
+  d.who = $('#who').value;
+  if (a === 'records') {
+    const rows = [...f.querySelectorAll('tr[data-point]')].map(tr => ({point: tr.dataset.point, left: tr.querySelector('.left').value, add: tr.querySelector('.add').value}));
+    const lost = rows.find(r => r.left === '' && r.add !== '');
+    if (lost) { $('#msg').textContent = lost.point + '：填了補發，也要填剩餘數'; return; }
+    d.items = rows.filter(r => r.left !== '').map(r => ({...r, add: r.add || '0'}));
+    if (!d.items.length) { $('#msg').textContent = '請至少填一個發放點的剩餘數'; return; }
+  }
+  const btn = f.querySelector('button:not([type=button])');
+  btn.disabled = true;
+  await run(a, d);
+  btn.disabled = false;
+});
+</script>
+</body>
+</html>
