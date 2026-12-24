@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>兒童牧區｜智慧簽到簽退系統</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23047857'/><text x='50' y='68' font-size='55' font-weight='bold' text-anchor='middle' fill='white'>簽</text></svg>" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="bg-stone-100 text-stone-800 h-screen overflow-hidden flex flex-col">
+
+  <!-- 頂部狀態與分頁導覽列 -->
+  <header class="relative z-30 shrink-0 bg-white border-b border-stone-200 px-6 py-2.5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold text-base shadow-sm">
+        簽
+      </div>
+      <div>
+        <h1 class="text-base font-bold tracking-tight text-stone-900">兒童牧區｜智慧簽到系統</h1>
+      </div>
+    </div>
+
+    <!-- 右上角資訊與操作 -->
+    <div class="flex items-center gap-3">
+      <div class="text-right">
+        <div id="liveClock" class="text-sm font-mono font-semibold text-stone-800">--:--:--</div>
+        <div id="targetDateBadge" class="text-xs text-stone-500">目標出席日：載入中...</div>
+      </div>
+
+      <div class="header-menu relative">
+      <button id="headerMenuBtn" type="button" aria-expanded="false" aria-controls="headerMenuPanel"
+        class="cursor-pointer select-none px-3 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-white text-xs font-semibold transition">
+        ☰ 選單
+      </button>
+
+      <div id="headerMenuPanel" hidden
+        class="absolute right-0 top-full mt-2 w-72 rounded-2xl border border-stone-200 bg-white p-3 shadow-xl">
+        <!-- 分頁導覽切換 -->
+        <nav class="grid gap-1 text-xs font-semibold">
+          <a href="index.html"
+            class="px-3 py-2 rounded-lg bg-emerald-700 text-white shadow-xs transition">
+            📋 簽到台
+          </a>
+          <a href="stats.html"
+            class="px-3 py-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition">
+            📊 出席統計
+          </a>
+          <a href="times.html"
+            class="px-3 py-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition">
+            🕒 出席時間總表
+          </a>
+          <a href="guests.html"
+            class="px-3 py-2 rounded-lg text-stone-600 hover:text-stone-900 hover:bg-stone-100 transition">
+            🌟 新朋友紀錄
+          </a>
+        </nav>
+
+        <div class="my-3 border-t border-stone-200"></div>
+
+        <div class="mt-3 flex items-center justify-between gap-2">
+          <span class="text-xs text-stone-500">連線狀態</span>
+          <span id="serverModeBadge" class="px-3 py-1 rounded-full text-xs font-semibold bg-stone-200 text-stone-700">
+            未連線
+          </span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-2 gap-2">
+          <button id="syncRosterBtn" type="button"
+            class="px-3 py-2 rounded-lg text-xs font-medium bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-300 transition">
+            🔄 同步名單
+          </button>
+
+          <button id="openSettingsBtn" type="button"
+            class="px-3 py-2 rounded-lg text-xs font-medium bg-stone-800 hover:bg-stone-700 text-white transition">
+            ⚙️ 連線設定
+          </button>
+        </div>
+      </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 離線待傳送提示條 -->
+  <div id="offlineBanner" class="hidden shrink-0 bg-amber-100 border-b border-amber-300 px-6 py-1.5 text-xs text-amber-900 flex items-center justify-between">
+    <span>⚠️ 目前尚有 <strong id="pendingQueueCount">0</strong> 筆刷卡暫存在本機瀏覽器，網路恢復後將自動補送至試算表。</span>
+    <button id="retryQueueBtn" type="button" class="underline font-semibold hover:text-amber-950">立即補送</button>
+  </div>
+
+  <!-- 主操作區：鎖定剩餘視窗高度、無整頁滑桿 -->
+  <main class="flex-1 min-h-0 max-w-7xl w-full mx-auto p-4 sm:p-5 flex flex-col gap-4 overflow-hidden">
+
+    <!-- 上方第一列：左側「刷卡判斷模式」與右側「三張統計卡」強制等高 -->
+    <div class="shrink-0 grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- 左側 7 欄：刷卡判斷模式 -->
+      <div class="lg:col-span-7 bg-white p-4 rounded-2xl border border-stone-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="text-xs font-semibold text-stone-500 mb-2">刷卡模式</div>
+          <div class="grid grid-cols-4 gap-2" id="modeSelector">
+            <button type="button" data-mode="auto"
+              class="mode-btn active py-2 px-3 rounded-xl text-sm font-semibold border transition">
+              ✨ 智慧自動
+            </button>
+            <button type="button" data-mode="in"
+              class="mode-btn py-2 px-3 rounded-xl text-sm font-semibold border transition">
+              🟢 簽到
+            </button>
+            <button type="button" data-mode="out"
+              class="mode-btn py-2 px-3 rounded-xl text-sm font-semibold border transition">
+              🔵 簽退
+            </button>
+            <button type="button" data-mode="guest"
+              class="mode-btn py-2 px-3 rounded-xl text-sm font-semibold border transition">
+              🌟 新朋友
+            </button>
+          </div>
+        </div>
+        <p id="modeHint" class="text-xs text-stone-500 mt-2">
+          智慧自動：今日尚未簽到自動記為「簽到」；已簽到則自動記為「簽退」，10 分鐘內重複刷卡自動防呆擋下。
+        </p>
+      </div>
+
+      <!-- 右側 5 欄：精簡計數卡與儀表板切換 -->
+      <div class="lg:col-span-5 flex flex-col gap-2">
+        <div class="grid grid-cols-3 gap-2 flex-1">
+          <div class="bg-white p-3 rounded-xl border border-stone-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <div class="text-xs text-stone-500 font-medium">已簽到人數</div>
+            <div id="statInCount" class="text-3xl font-extrabold text-emerald-700">0</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-stone-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <div class="text-xs text-stone-500 font-medium">已簽退人數</div>
+            <div id="statOutCount" class="text-3xl font-extrabold text-sky-700">0</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-stone-200 shadow-sm flex flex-col items-center justify-center text-center">
+            <div class="text-xs text-stone-500 font-medium">尚未簽退</div>
+            <div id="statStayCount" class="text-3xl font-extrabold text-amber-600">0</div>
+          </div>
+        </div>
+        <div id="dashboardSelector" class="grid grid-cols-4 gap-1.5">
+          <button type="button" data-dashboard="logs"
+            class="dashboard-btn active px-2 py-1.5 rounded-lg text-xs font-semibold border transition">
+            刷卡紀錄
+          </button>
+          <button type="button" data-dashboard="gradeStats"
+            class="dashboard-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition">
+            年級統計
+          </button>
+          <button type="button" data-dashboard="birthdays"
+            class="dashboard-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition">
+            出席壽星
+          </button>
+          <button type="button" data-dashboard="gradeList"
+            class="dashboard-btn px-2 py-1.5 rounded-lg text-xs font-semibold border transition">
+            年級名單
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 下方第二列：佔滿剩餘視窗高度 -->
+    <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-4 overflow-hidden">
+
+      <!-- 左側 7 欄：核心刷卡輸入框 + 即時回饋大卡片 -->
+      <section class="lg:col-span-7 flex flex-col gap-4 min-h-0">
+
+        <!-- 核心刷卡輸入框 -->
+        <div id="scanCard" class="shrink-0 h-[140px] bg-white p-4 rounded-2xl border border-stone-200 shadow-sm">
+          <form id="scanForm" autocomplete="off">
+            <label for="studentInput" class="block text-sm font-semibold text-stone-700 mb-1.5">
+              請掃描學生條碼或輸入編號（按 Enter 送出）
+            </label>
+            <div class="flex gap-3">
+              <input id="studentInput" type="text" autofocus
+                placeholder="例如：5 或掃描條碼..."
+                class="flex-1 text-xl sm:text-2xl font-mono font-bold tracking-wider px-4 py-2.5 rounded-xl border-2 border-stone-300 focus:border-emerald-600 focus:outline-none bg-stone-50" />
+              <button type="submit"
+                class="px-6 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-lg shadow-sm transition">
+                送出
+              </button>
+            </div>
+          </form>
+
+          <!-- 新朋友快速登記欄位（切換至新朋友模式時展開） -->
+          <form id="guestPanel" class="hidden mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5" autocomplete="off">
+            <h2 class="col-span-full text-sm font-semibold text-stone-700">新朋友簽到</h2>
+            <input id="guestNameInput" type="text" placeholder="新朋友姓名（必填）"
+              class="h-10 px-3 rounded-lg border border-stone-300 text-sm focus:border-emerald-600 focus:outline-none" />
+            <button id="submitGuestBtn" type="submit"
+              class="h-10 px-4 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-sm transition">
+              登記新朋友簽到
+            </button>
+          </form>
+
+          <!-- 音效開關與快速姓名搜尋 -->
+          <div id="scanHelp" class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-500">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="soundToggle" type="checkbox" checked class="rounded text-emerald-600" />
+              <span>開啟刷卡提示音效</span>
+            </label>
+            <span>忘記編號？可直接在輸入框輸入「學生姓名」查詢</span>
+          </div>
+        </div>
+
+        <!-- 即時回饋大卡片（自動填滿左側剩餘高度） -->
+        <div id="feedbackCard"
+          class="flex-1 min-h-0 bg-white p-6 rounded-2xl border-2 border-stone-200 shadow-sm flex flex-col justify-center items-center text-center transition-all">
+          <div id="feedbackBadge" class="px-3 py-1 rounded-full text-xs font-bold bg-stone-100 text-stone-500 mb-3">
+            待機中
+          </div>
+          <div id="feedbackTitle" class="text-3xl sm:text-4xl font-extrabold text-stone-800 mb-2">
+            請刷卡或輸入編號
+          </div>
+          <div id="feedbackSub" class="text-sm sm:text-base text-stone-500">
+            支援條碼槍連續掃描，輸入後自動清空並保持游標聚焦
+          </div>
+          <div id="feedbackNotice" class="hidden whitespace-pre-line mt-3 px-4 py-2 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm font-medium">
+          </div>
+        </div>
+      </section>
+
+      <!-- 右側 5 欄：刷卡紀錄與出席儀表板（內容僅列表內部捲動） -->
+      <aside class="lg:col-span-5 min-h-0 bg-white rounded-2xl border border-stone-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="shrink-0 h-14 px-4 border-b border-stone-200 flex flex-nowrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <h2 id="dashboardTitle" class="text-sm font-bold text-stone-800">刷卡紀錄</h2>
+            <span id="rosterCountLabel" class="text-xs text-stone-400">名單：0 人</span>
+          </div>
+
+          <!-- 類型篩選切換鈕：全部 / 簽到 / 簽退 -->
+          <div id="logFilterGroup" class="inline-flex rounded-lg bg-stone-100 p-0.5 border border-stone-200 text-xs">
+            <button type="button" data-filter="all"
+              class="log-filter-btn px-2.5 py-1 rounded-md font-semibold bg-white text-stone-900 shadow-xs transition">
+              全部
+            </button>
+            <button type="button" data-filter="簽到"
+              class="log-filter-btn px-2.5 py-1 rounded-md font-medium text-stone-600 hover:text-stone-900 transition">
+              簽到
+            </button>
+            <button type="button" data-filter="簽退"
+              class="log-filter-btn px-2.5 py-1 rounded-md font-medium text-stone-600 hover:text-stone-900 transition">
+              簽退
+            </button>
+          </div>
+          <select id="gradeSelect"
+            class="hidden shrink-0 h-8 px-2.5 rounded-lg border border-stone-300 text-xs bg-white focus:border-emerald-600 focus:outline-none">
+          </select>
+        </div>
+
+        <div id="recentLogsList" class="flex-1 min-h-0 overflow-y-auto divide-y divide-stone-100 p-2">
+          <div class="py-12 text-center text-sm text-stone-400">尚無刷卡紀錄</div>
+        </div>
+        <div id="dashboardPanel" class="scrollbar-hidden hidden flex-1 min-h-0 overflow-y-auto p-3"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- API 連線設定彈窗 -->
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-stone-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-bold text-stone-900">⚙️ Google 試算表 API 連線設定</h3>
+        <button id="closeSettingsBtn" type="button" class="text-stone-400 hover:text-stone-700 text-xl">&times;</button>
+      </div>
+
+      <div class="space-y-4 text-sm">
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">Apps Script 網頁應用程式網址（/exec）</label>
+          <input id="apiUrlInput" type="url" placeholder="https://script.google.com/macros/s/...../exec"
+            class="w-full px-3 py-2.5 rounded-lg border border-stone-300 font-mono text-xs focus:border-emerald-600 focus:outline-none" />
+          <p class="text-xs text-stone-500 mt-1">請先貼上副本試算表部署後的網址測試；確認穩定後再換成正式試算表網址。</p>
+        </div>
+
+        <div>
+          <label class="block font-semibold text-stone-700 mb-1">現場通行 PIN 碼</label>
+          <input id="apiPinInput" type="password" placeholder="預設為 1150"
+            class="w-full px-3 py-2.5 rounded-lg border border-stone-300 font-mono text-sm focus:border-emerald-600 focus:outline-none" />
+        </div>
+      </div>
+
+      <div class="mt-6 flex justify-end gap-2">
+        <button id="cancelSettingsBtn" type="button"
+          class="px-4 py-2 rounded-lg border border-stone-300 text-sm text-stone-700 hover:bg-stone-100">
+          取消
+        </button>
+        <button id="saveSettingsBtn" type="button"
+          class="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold">
+          儲存並連線測試
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="shared.js?v=8"></script>
+  <script src="script.js"></script>
+</body>
+</html>
