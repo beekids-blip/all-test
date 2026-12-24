@@ -1,6 +1,7 @@
 /**
  * 兒童牧區獨立簽到簽退前端邏輯
- * - 本地快取學生名單（0 毫秒查詢姓名、年級、行政通知）
+ * - 本地快取學生名單（0 毫秒查詢姓名、年級）
+ * - 支援 PIN 碼讀取驗證與 redirect: "follow" 串接 Apps Script
  * - 智慧判斷簽到 / 簽退與短時間重複刷卡防呆
  * - 支援離線暫存佇列與自動補送
  */
@@ -168,17 +169,22 @@ function closeSettingsModal() {
 }
 
 /**
- * 從 Apps Script 同步學生名單與今日刷卡狀態
+ * 從 Apps Script 同步學生名單與今日刷卡狀態（帶入 PIN 碼驗證）
  */
 async function syncFromServer(silent = false) {
   const apiUrl = localStorage.getItem(STORAGE_KEYS.API_URL);
+  const apiPin = localStorage.getItem(STORAGE_KEYS.API_PIN) || "1150";
   if (!apiUrl) return;
 
   const badge = document.getElementById("serverModeBadge");
   badge.textContent = "同步中...";
 
   try {
-    const res = await fetch(`${apiUrl}?action=init&t=${Date.now()}`);
+    const url = `${apiUrl}?action=init&pin=${encodeURIComponent(apiPin)}&t=${Date.now()}`;
+    const res = await fetch(url, {
+      method: "GET",
+      redirect: "follow"
+    });
     const data = await res.json();
     if (!data.ok) throw new Error(data.error || "API 回傳錯誤");
 
@@ -214,15 +220,18 @@ async function syncFromServer(silent = false) {
 }
 
 /**
- * 處理條碼或姓名輸入
+ * 處理條碼或姓名輸入（支援全形轉半形與前導零容錯）
  */
 function handleScanInput(query) {
-  // 1. 優先精確比對編號
-  let student = studentsMap[query];
+  const normalized = query.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)).trim();
+  const noLeadingZero = normalized.replace(/^0+(?=\d)/, "");
+
+  // 1. 優先精確比對編號（含去除前導零）
+  let student = studentsMap[normalized] || studentsMap[noLeadingZero];
 
   // 2. 若找不到編號，嘗試用姓名搜尋
   if (!student) {
-    const matches = Object.values(studentsMap).filter(s => s.name.includes(query));
+    const matches = Object.values(studentsMap).filter(s => s.name.includes(normalized));
     if (matches.length === 1) {
       student = matches[0];
     } else if (matches.length > 1) {
@@ -234,7 +243,7 @@ function handleScanInput(query) {
   }
 
   if (!student) {
-    showFeedback("error", `查無編號「${query}」`, "請確認學生編號或先點上方「同步名單」");
+    showFeedback("error", `查無編號「${normalized}」`, "請確認學生編號或先點上方「同步名單」");
     playBeep("error");
     return;
   }
@@ -322,6 +331,7 @@ async function submitAttendanceRecord({ studentId, studentName, grade, type, not
   try {
     const res = await fetch(apiUrl, {
       method: "POST",
+      redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ pin: apiPin, records: [recordPayload] })
     });
@@ -351,6 +361,7 @@ async function flushOfflineQueue() {
   try {
     const res = await fetch(apiUrl, {
       method: "POST",
+      redirect: "follow",
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ pin: apiPin, records: q })
     });
